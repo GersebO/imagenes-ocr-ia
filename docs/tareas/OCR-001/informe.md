@@ -1,18 +1,15 @@
 # Informe — OCR-001 — MVP: OCR para ahorrar tokens
 
-Estado final: **BLOQUEADA** (la segunda revisión independiente dejó un hallazgo importante)
+Estado final: **LISTA PARA REVISIÓN** (tercera revisión independiente: APROBADO)
 Rama: `feature/OCR-001-mvp` (local, sin push)
 Plan: `docs/tareas/OCR-001/plan.md` (versión 1, aprobado 2026-12-02)
 
 ## Resumen
-Se construyeron `api/` (OCR local con `sharp` y `tesseract.js`, sin BD ni login) y `front-ocr/` (Next.js, pantalla «Convertir imagen» y sistema de diseño con Storybook). El flujo funciona en la prueba de punta a punta. Queda sin resolver un caso de fallo del motor de OCR que deja la API colgada.
+Se construyeron `api/` (OCR local con `sharp` y `tesseract.js`, sin BD ni login) y `front-ocr/` (Next.js, pantalla «Convertir imagen» y sistema de diseño con Storybook). El flujo funciona en la prueba de punta a punta. El fallo de carga del motor que bloqueaba la tarea quedó corregido.
 
-## Qué bloquea la tarea
-`api/src/engines/ocrEngine.ts`: si falla la carga de los datos de idioma, la promesa de `createWorker` (tesseract.js 7.0.0) no se resuelve ni se rechaza. El revisor lo reprodujo con un `langPath` vacío.
-- Al arrancar (falta `tessdata/` o está dañada): la API nunca escucha ni termina con error.
-- Tras un tiempo excedido, si el motor de reemplazo no carga: la cola queda detenida y las conversiones no responden 500 ni 503.
-
-Corrección propuesta, **no aplicada**: acotar la creación del worker (rechazar desde `errorHandler` o por tiempo) y probar el fallo de inicialización.
+## Fallo corregido (era el bloqueo)
+Si la carga de los datos de idioma fallaba, el motor de OCR no respondía nunca. Al probar la corrección apareció además una excepción no capturable de `tesseract.js` con datos defectuosos.
+Corrección (`68893f0`): los archivos se comprueban antes de cargar el motor (existen, se descomprimen y su cabecera es válida) y la carga tiene un límite de 60 s. Un archivo con cabecera válida y contenido corrupto podría no detectarse.
 
 ## Criterios de aceptación
 | ID | Resultado | Evidencia |
@@ -40,7 +37,10 @@ Corrección propuesta, **no aplicada**: acotar la creación del worker (rechazar
 - `547018d` OCR-001: front — conversión
 - `ca0f560` OCR-001: calidad — verificación
 - `cefb42c` OCR-001: calidad — correcciones de la revisión
-- y el commit de este informe
+- `561f625` OCR-001: docs — informe
+- `68893f0` OCR-001: api — fallo de carga del motor de OCR
+- `698caf1` OCR-001: docs — desviaciones aprobadas
+- y el commit de esta actualización
 
 ## Archivos
 | Capa | Ruta | Acción |
@@ -50,12 +50,13 @@ Corrección propuesta, **no aplicada**: acotar la creación del worker (rechazar
 | Front y sistema de diseño | `front-ocr/` | nuevo |
 | Raíz | `README.md`, `AGENTS.md`, `.gitignore`, `desviaciones.md` | modificados |
 
-## Verificación ejecutada (sobre `cefb42c`)
+## Verificación ejecutada (sobre `698caf1`; `front-ocr` no cambió desde `cefb42c`)
 | Comando | Proyecto | Resultado |
 |---|---|---|
 | `node scripts/check-standards.mjs` | raíz | 0 errores, 0 avisos |
 | `yarn typecheck` | api | OK |
-| `yarn test:coverage` | api | 55 pasan; líneas 98,22 %, ramas 92,94 % |
+| `yarn test:coverage` | api | 60 pasan; líneas 99,48 %, ramas 92 % |
+| Arranque con la carpeta de idiomas vacía | api | termina con error (código 1) |
 | `yarn build` | api | OK |
 | `yarn typecheck` · `yarn lint` | front-ocr | OK |
 | `yarn test` | front-ocr | 66 pasan (unitarias e historias en Chromium) |
@@ -113,25 +114,40 @@ La segunda revisión se lanzó, se interrumpió al cerrarse la sesión y se repi
 > - `front-ocr/public/vercel.svg`: archivo sin versionar, al parecer un resto de `create-next-app`.
 > - Historias con textos o datos escritos a mano en lugar de venir de `fixtures/ocr.ts` (`stat-card.stories.tsx`, `textarea.stories.tsx`, `token-savings.stories.tsx`).
 
-## Desviaciones del plan **sin aprobar**
-Se hicieron sin detenerse a pedir aprobación. Necesitan tu visto bueno:
-1. Dependencias fuera de la lista: `vite` y `ts-node` (api, desarrollo); `@fontsource-variable/geist` y `geist-mono` (front); `shadcn` instaló además sus propias dependencias.
-2. Página 404 en español (`not-found`).
-3. `api/src/utils/tokens.ts` carga `js-tiktoken` con `require`: sus tipos no admiten `import` con la configuración de TypeScript de la guía.
-4. Ajustes de configuración: `"types": ["node"]` (api); en front, exclusión de `.next/dev` en `tsconfig.json`, `agentRules: false` y `agentUpgrade: false` en `next.config.ts` (Next generaba un `AGENTS.md` propio), telemetría desactivada, y `src/lib` e interfaces fuera de la cobertura.
+### Tercera revisión: APROBADO (texto del revisor, abreviado)
+
+> **Críticos:** ninguno. **Importantes:** ninguno.
+>
+> **Menores:**
+> - `api/.env.example` con `api/src/utils/config.ts:6`: todas las variables están vacías y `requireEnv` usa `??`, así que una cadena vacía no toma el valor por defecto. Si alguien copia el ejemplo a `.env`, el puerto, el timeout y el rate limit quedan en `NaN` y host, versión y CORS quedan vacíos. Deducido del código, no ejecutado.
+> - `ocrEngine.ts:128-137`: si el timeout vence mientras el motor aún carga, el `job` abandonado sigue y llama a `recognize` cuando la carga termina, mientras la cola ya avanzó.
+> - `ocrEngine.ts:55-75`: si vence el límite de carga y `createWorker` nunca se resuelve, ese worker no se puede terminar y cada reintento puede dejar un hilo vivo.
+> - Historias de `image-dropzone`, `ocr-result` y `app-sidebar`: el decorator de tamaño está en el meta y no por historia.
+> - Historias de `app-shell`, `token-savings` y `textarea`: textos literales en lugar de `fixtures/ocr.ts`.
+> - No hay `front-ocr/scripts/check-docs.mjs`; las páginas Docs quedan sin control automático.
+>
+> **Fuera de alcance:** el `.svg` sobrante de la plantilla, sin versionar.
+>
+> **No verificado por el revisor:** `yarn build`, `yarn build-storybook`, `docker build`, la prueba manual en navegador y sin internet, y la medición de ahorro y tiempos.
+
+Ninguno de estos menores se corrigió.
+
+## Desviaciones del plan
+Aprobadas el 2026-12-02, después de implementadas: DV-12 a DV-15 (`desviaciones.md`). La carga del motor usa un límite propio (`loadTimeoutMs`) en vez de `timeoutMs`, como decía el plan de cierre.
 
 Para instalar hubo que fijar temporalmente versiones de Babel, porque el registro de npm tenía una publicación incompleta. La fijación se retiró de ambos `package.json`; los `yarn.lock` conservan las versiones resueltas.
 
 ## Pruebas existentes modificadas
-Ninguna previa a la tarea. En `cefb42c` se ampliaron pruebas e historias creadas en esta misma tarea.
+Ninguna previa a la tarea. En `cefb42c` y `68893f0` se ampliaron pruebas e historias creadas en esta misma tarea.
 
 ## Pendientes y riesgos para quien integra
-- El fallo que bloquea la tarea.
+- No copiar `api/.env.example` a `.env` sin completar los valores: las variables vacías no toman el valor por defecto.
+- Hallazgos menores de la tercera revisión y la cola de conversiones sin tope.
+- Sin probar con el equipo desconectado ni con capturas reales o fotos.
 - `front-ocr/public/vercel.svg` quedó sin versionar: un hook del proyecto bloquea los comandos que lo nombran. Bórralo a mano.
 - Docker sin verificar. Además, `next start` advierte que con `output: standalone` se debe usar `node .next/standalone/server.js` (el Dockerfile ya lo hace).
 - Agregar en `.claude/quality-gate.json` los comandos de `api` y `front-ocr` (bloque en `plan.md`).
 - No hay migraciones.
 
 ## Decisiones que necesitas tomar
-1. ¿Autorizas corregir el fallo del motor y lanzar una tercera revisión? (recomendado)
-2. ¿Apruebas las desviaciones listadas arriba?
+Ninguna para cerrar la tarea. Quedan en tus manos el push, el PR y el merge.
