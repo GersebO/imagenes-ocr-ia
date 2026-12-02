@@ -22,6 +22,8 @@ const config = {
   // OCR
   ocr: {
     timeoutMs: parseInt(requireEnv("OCR_TIMEOUT_MS", "60000"), 10),
+    // Tiempo máximo para cargar el motor y sus datos de idioma
+    loadTimeoutMs: 60_000,
     // Datos de idioma copiados por scripts/prepare-tessdata.mjs (funciona sin internet)
     tessdataPath: path.resolve(__dirname, "../../tessdata"),
     maxFileBytes: 10 * 1024 * 1024,
