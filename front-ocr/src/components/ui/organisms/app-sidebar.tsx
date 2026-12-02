@@ -4,9 +4,13 @@ import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
 export interface NavEntry {
+  /** Identificador de la opción. */
   id: string
+  /** Destino del enlace. */
   href: string
+  /** Texto visible. */
   label: string
+  /** Ícono junto al texto. */
   icon: LucideIcon
 }
 

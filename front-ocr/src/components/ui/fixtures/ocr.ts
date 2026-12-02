@@ -23,3 +23,11 @@ export const preview = {
   name: 'captura.png',
   url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="gainsboro"/><text x="20" y="95" font-size="20">Informe trimestral</text></svg>',
 }
+
+export const screenTitle = 'Convertir imagen'
+
+export const severalImages = 'Solo se procesa una imagen por vez'
+
+export const connectionError = 'No se pudo conectar con el servidor'
+
+export const actions = { copy: 'Copiar texto', select: 'Seleccionar imagen' }

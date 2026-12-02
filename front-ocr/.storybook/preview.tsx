@@ -12,7 +12,7 @@ const preview: Preview = {
     jsx: { filterProps: (value: unknown) => typeof value !== 'function' },
     a11y: { test: 'todo' },
     options: {
-      storySort: { order: ['Atoms', 'Molecules', 'Organisms', 'Templates', 'Pages'] },
+      storySort: { order: ['Fundamentos', 'Atoms', 'Molecules', 'Organisms', 'Templates', 'Pages'] },
     },
   },
 }

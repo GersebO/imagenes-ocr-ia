@@ -36,7 +36,8 @@ async function extractText(prepared: Buffer): Promise<string> {
     if (err instanceof OcrTimeoutError) {
       throw new AppError("La conversión tardó demasiado. Prueba con una imagen más pequeña", 503);
     }
-    logger.error({ err }, "Fallo del motor de OCR");
+    // Solo el tipo de error: el detalle del motor podría incluir contenido de la imagen
+    logger.error({ errorName: err instanceof Error ? err.name : typeof err }, "Fallo del motor de OCR");
     throw new AppError("No se pudo procesar la imagen. Inténtalo nuevamente", 500);
   }
 }

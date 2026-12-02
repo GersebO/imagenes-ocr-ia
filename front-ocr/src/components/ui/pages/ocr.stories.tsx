@@ -17,6 +17,7 @@ const desktop = (Story: ComponentType) => (
   </div>
 )
 
+/** Pantallas de «Convertir imagen» en cada estado. */
 const meta = {
   title: 'Pages/OCR',
   tags: ['dev', '!autodocs'],
@@ -30,7 +31,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <AppShell
       brand={data.brand}
-      title="Convertir imagen"
+      title={data.screenTitle}
       sidebar={<AppSidebar items={data.navItems} activeId="convert" />}
       tabBar={<AppSidebar items={data.navItems} activeId="convert" orientation="horizontal" />}
     >
@@ -41,6 +42,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 const dropzone = { onFiles: fn(), onEmptyPaste: fn() }
 
+/** Antes de cargar una imagen. */
 export const Initial: Story = {
   name: '01 Inicial',
   decorators: [desktop],
@@ -51,6 +53,7 @@ export const Initial: Story = {
   ),
 }
 
+/** Mientras se procesa la imagen. */
 export const Converting: Story = {
   name: '02 Convirtiendo',
   decorators: [desktop],
@@ -69,8 +72,10 @@ const result = (
   </Shell>
 )
 
+/** Conversión terminada. */
 export const WithResult: Story = { name: '03 Con resultado', decorators: [desktop], render: () => result }
 
+/** El texto cuesta más que la imagen. */
 export const WithoutSaving: Story = {
   name: '04 Sin ahorro',
   decorators: [desktop],
@@ -83,6 +88,7 @@ export const WithoutSaving: Story = {
   ),
 }
 
+/** La imagen no tiene texto. */
 export const WithoutText: Story = {
   name: '05 Sin texto',
   decorators: [desktop],
@@ -95,6 +101,7 @@ export const WithoutText: Story = {
   ),
 }
 
+/** La API no responde. */
 export const WithError: Story = {
   name: '06 Error',
   decorators: [desktop],
@@ -102,10 +109,11 @@ export const WithError: Story = {
     <Shell>
       <ImageDropzone {...dropzone} />
       <Alert variant="destructive">
-        <AlertDescription>No se pudo conectar con el servidor</AlertDescription>
+        <AlertDescription>{data.connectionError}</AlertDescription>
       </Alert>
     </Shell>
   ),
 }
 
+/** El resultado a 390px. */
 export const Mobile: Story = { name: '07 Móvil con resultado', decorators: [frame(390, 844)], render: () => result }

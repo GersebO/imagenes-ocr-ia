@@ -98,10 +98,18 @@ describe("POST /api/v1/ocr/convert", () => {
 
   it("never logs the text or the file name", async () => {
     const spies = (["debug", "info", "warn", "error", "fatal"] as const).map((level) => vi.spyOn(logger, level));
+    vi.mocked(recognize).mockRejectedValueOnce(new Error(SECRET_TEXT));
+    await request(app).post(URL).attach("image", english, SECRET_NAME);
+    vi.mocked(recognize).mockRejectedValueOnce(new OcrTimeoutError());
+    await request(app).post(URL).attach("image", english, SECRET_NAME);
     await request(app).post(URL).attach("image", english, SECRET_NAME);
     await request(app).post(URL).attach("image", Buffer.from("plain text"), SECRET_NAME);
     await request(app).post(URL).attach("image", english, SECRET_NAME).attach("image", english, SECRET_NAME);
-    const logged = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+    // Un Error se serializa como {}: se incluyen su mensaje y su pila en la comprobación
+    const logged = JSON.stringify(
+      spies.flatMap((spy) => spy.mock.calls),
+      (_key, value) => (value instanceof Error ? `${value.message} ${value.stack}` : value),
+    );
     expect(logged).toContain(URL);
     expect(logged).not.toContain(SECRET_TEXT);
     expect(logged).not.toContain(SECRET_NAME);

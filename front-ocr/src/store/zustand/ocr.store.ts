@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { create } from 'zustand'
 import type { IOcrResult } from '@/store/interfaces/ocr.interface'
 import { ocrService } from '@/store/services/ocr.service'
@@ -19,6 +20,16 @@ interface OcrState {
 
 const NO_ERROR = { hasError: false, errorMessage: '', fieldErrors: {} }
 
+const TIMEOUT_MESSAGE = 'La conversión tardó demasiado. Prueba con una imagen más pequeña'
+
+// Las conversiones se encolan en la API: agotar el tiempo del cliente no significa que no haya conexión
+function parseConvertError(err: unknown) {
+  if (axios.isAxiosError(err) && err.code === 'ECONNABORTED' && !err.response) {
+    return { message: TIMEOUT_MESSAGE, fieldErrors: {} }
+  }
+  return parseApiError(err, 'No se pudo procesar la imagen. Inténtalo nuevamente')
+}
+
 export const useOcrStore = create<OcrState>((set, get) => ({
   ocrResult: null,
   isLoading: false,
@@ -32,7 +43,7 @@ export const useOcrStore = create<OcrState>((set, get) => ({
       set({ ocrResult: response.data, isLoading: false })
       return true
     } catch (err: unknown) {
-      const { message, fieldErrors } = parseApiError(err, 'No se pudo procesar la imagen. Inténtalo nuevamente')
+      const { message, fieldErrors } = parseConvertError(err)
       set({ isLoading: false, hasError: true, errorMessage: message, fieldErrors })
       return false
     }

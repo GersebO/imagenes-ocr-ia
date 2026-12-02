@@ -47,6 +47,26 @@ describe('useOcrStore', () => {
     })
   })
 
+  it('keeps the field errors sent by the API', async () => {
+    vi.mocked(api.post).mockRejectedValue(
+      new AxiosError('failed', 'ERR', undefined, {}, {
+        status: 400,
+        statusText: '',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { success: false, data: null, error: 'Datos', details: [{ field: 'image', message: 'Falta' }] },
+      }),
+    )
+    await useOcrStore.getState().ocrConvert(file)
+    expect(useOcrStore.getState().fieldErrors).toEqual({ image: 'Falta' })
+  })
+
+  it('does not report a client timeout as a connection failure', async () => {
+    vi.mocked(api.post).mockRejectedValue(new AxiosError('timeout', 'ECONNABORTED', undefined, {}))
+    await useOcrStore.getState().ocrConvert(file)
+    expect(useOcrStore.getState().errorMessage).toBe('La conversión tardó demasiado. Prueba con una imagen más pequeña')
+  })
+
   it('ignores a conversion while another one is running', async () => {
     let finish: (value: typeof success) => void = () => undefined
     vi.mocked(api.post).mockReturnValue(new Promise((resolve) => (finish = resolve)))
