@@ -32,8 +32,8 @@ Este proyecto sigue los estándares del equipo. Léelos antes de cambiar una cap
 
 ## Mapa del proyecto
 - Requerimiento: `requerimiento-ocr-tokens.md` · Specs: `docs/specs/`
-- API: `api/` (aún no creada)
-- Front: `front-ocr/` (aún no creado)
+- API: `api/`
+- Front: `front-ocr/`
 - Migraciones: no hay; el MVP no usa BD (ver `desviaciones.md`, DV-02)
 - Desviaciones de las guías: `desviaciones.md`. Nada fuera de guía se implementa sin preguntar.
 - Módulos sensibles (requieren aprobación explícita para tocarlos): ninguno todavía

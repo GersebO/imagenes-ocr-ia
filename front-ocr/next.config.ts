@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
+// Privacidad (ocr-front §7): sin telemetría de Next.js en dev ni en build
+process.env.NEXT_TELEMETRY_DISABLED = "1";
+
 const nextConfig: NextConfig = {
+  // El proyecto ya tiene sus instrucciones en el AGENTS.md de la raíz
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
