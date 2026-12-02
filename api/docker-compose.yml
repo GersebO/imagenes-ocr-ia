@@ -1,0 +1,12 @@
+# SOLO para desarrollo local. Sin base de datos (DV-02).
+services:
+  api:
+    build:
+      context: .
+      target: production
+    ports:
+      - "127.0.0.1:3001:3001" # DV-08: sin login, no se publica en la red
+    environment:
+      API_HOST: 0.0.0.0 # Dentro del contenedor
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+    restart: unless-stopped
