@@ -1,0 +1,11 @@
+# SOLO para desarrollo local
+services:
+  front:
+    build:
+      context: .
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
