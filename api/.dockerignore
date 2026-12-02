@@ -1,0 +1,12 @@
+node_modules
+dist
+tessdata
+.env
+.env.*
+.git
+.gitignore
+coverage
+tests
+*.md
+.vscode
+.idea

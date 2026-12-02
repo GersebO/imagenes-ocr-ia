@@ -1,0 +1,5 @@
+.claude/.state/
+.claude/settings.local.json
+
+# Copia de origen del paquete de estándares
+_doc/

@@ -1,0 +1,32 @@
+name: Estándares
+
+on:
+  pull_request:
+
+jobs:
+  standards:
+    name: Controles de las guías
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # necesario para comparar migraciones contra la rama base
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: check-standards
+        run: node scripts/check-standards.mjs --base "origin/${{ github.base_ref }}"
+
+  # Agrega un job por proyecto con sus pruebas. Ejemplo para la API:
+  # api:
+  #   runs-on: ubuntu-latest
+  #   defaults: { run: { working-directory: api } }
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version: 22, cache: yarn, cache-dependency-path: api/yarn.lock }
+  #     - run: yarn install --frozen-lockfile
+  #     - run: yarn typecheck
+  #     - run: yarn test

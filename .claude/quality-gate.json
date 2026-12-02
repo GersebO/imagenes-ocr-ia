@@ -1,0 +1,13 @@
+{
+  "maxAttempts": 3,
+  "commands": [
+    { "name": "Estándares de las guías", "run": "node scripts/check-standards.mjs", "timeoutSec": 120 }
+  ],
+  "ejemplos_para_copiar_en_commands": [
+    { "name": "API · tipos", "run": "yarn --cwd api typecheck", "timeoutSec": 180 },
+    { "name": "API · tests", "run": "yarn --cwd api test", "timeoutSec": 600 },
+    { "name": "Front · tipos", "run": "yarn --cwd app typecheck", "timeoutSec": 180 },
+    { "name": "Front · lint", "run": "yarn --cwd app lint", "timeoutSec": 300 },
+    { "name": "Front · tests unitarios", "run": "yarn --cwd app test:unit", "timeoutSec": 600 }
+  ]
+}
