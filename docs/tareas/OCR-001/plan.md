@@ -118,4 +118,7 @@ Cuando existan los proyectos, en `.claude/quality-gate.json` → `commands`, agr
 ```
 
 ## Desviaciones aprobadas durante la implementación
-- (vacío al inicio)
+
+Aprobadas el 2026-12-02 (detalle en `desviaciones.md`): DV-12 (dependencias), DV-13 (página 404), DV-14 (carga de `js-tiktoken`) y DV-15 (configuración).
+
+Corrección del motor de OCR, aprobada el mismo día: los datos de idioma se comprueban antes de cargar el motor y la carga tiene un límite propio (`config.ocr.loadTimeoutMs`, 60 s).

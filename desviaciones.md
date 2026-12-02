@@ -15,6 +15,10 @@ Todo lo que no calza con las guías (api-guide 3.3, db-guide 2026-11, frontend-g
 | DV-09 | Tokens de imagen: se usa `⌈ancho/28⌉ × ⌈alto/28⌉` con la reducción del nivel de alta resolución (2576 px / 4784 tokens), en vez de `ancho × alto ÷ 750` | requerimiento RQ-06, §1 | Aprobada (2026-12-02). Algoritmo verificado en el paso 3 (`ocr-api.md` §4.1) |
 | DV-10 | La ruta de OCR no usa `validateRequest` ni Zod: valida el archivo en el middleware de subida y en el service; no lee `body`, `params` ni `query` | api §11.5 | Aprobada (2026-12-02) |
 | DV-11 | Fijar `typescript@6.0.3` en `api`: la versión `latest` (7.0.2) rompe `ts-node-dev`, la herramienta de desarrollo de la guía (comprobado) | api §3, §4, §26 | Aprobada (2026-12-02), al aprobar el plan de OCR-001 |
+| DV-12 | Dependencias fuera de la lista de la spec: `vite` y `ts-node` (api, desarrollo) y `@fontsource-variable/geist` y `geist-mono` (front; la guía de Storybook pide fuentes autoalojadas) | `ocr-api.md` §8, storybook §2.2 | Aprobada (2026-12-02), después de implementada, al aprobar el plan de cierre de OCR-001 |
+| DV-13 | Página 404 en español (organism `not-found` y `app/not-found.tsx`), no prevista en la spec | `ocr-front.md` §5 | Aprobada (2026-12-02), después de implementada, al aprobar el plan de cierre de OCR-001 |
+| DV-14 | `js-tiktoken` se carga con `require`: sus tipos no admiten `import` con el TypeScript de la guía | api §4 | Aprobada (2026-12-02), después de implementada, al aprobar el plan de cierre de OCR-001 |
+| DV-15 | Ajustes de configuración: `types: ["node"]` (api); en front, `.next/dev` excluido de `tsconfig.json`, `agentRules`, `agentUpgrade` y telemetría desactivados, y `src/lib` e interfaces fuera de la cobertura | api §4, front | Aprobada (2026-12-02), después de implementada, al aprobar el plan de cierre de OCR-001 |
 
 ## Instalación del paquete de estándares
 Copiados a la raíz: `AGENTS.md`, `CLAUDE.md`, `scripts/`, `docs/`, `.github/`.
