@@ -1,5 +1,5 @@
 import { Eye, RotateCcw, Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/atoms/alert'
 import { Button } from '@/components/ui/atoms/button'
 import { Spinner } from '@/components/ui/atoms/spinner'
@@ -56,9 +56,20 @@ export function AiVersionPanel({ action, mode, loading, busy, canRun, error, onR
   const Icon = copy.icon
   const hasResult = Boolean(children)
   const blocked = mode === 'disabled' || !canRun || loading || busy
+  const rootRef = useRef<HTMLDivElement>(null)
+  // El botón pulsado desaparece mientras carga: el foco queda en el panel y no se pierde
+  const run = () => {
+    rootRef.current?.focus()
+    onRun()
+  }
 
   return (
-    <div data-slot="ai-version-panel" className="flex min-w-0 flex-col gap-3">
+    <div
+      ref={rootRef}
+      data-slot="ai-version-panel"
+      tabIndex={-1}
+      className="flex min-w-0 flex-col gap-3 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring"
+    >
       {loading && (
         <div role="status" className="flex items-center gap-3 rounded-lg bg-muted p-3">
           <Spinner />
@@ -74,7 +85,7 @@ export function AiVersionPanel({ action, mode, loading, busy, canRun, error, onR
           <AlertTitle>{copy.failure}</AlertTitle>
           <AlertDescription className="flex flex-col gap-2">
             <span>{error}</span>
-            <Button variant="outline" className={WRAP} disabled={blocked} onClick={onRun}>
+            <Button variant="outline" className={WRAP} disabled={blocked} onClick={run}>
               <RotateCcw aria-hidden />
               Reintentar
             </Button>
@@ -90,7 +101,7 @@ export function AiVersionPanel({ action, mode, loading, busy, canRun, error, onR
           {mode === 'live' && <p className="text-xs text-muted-foreground">{copy.external}</p>}
           {!canRun && <p className="text-sm text-muted-foreground">{copy.unavailable}</p>}
           {!error && (
-            <Button className={WRAP} disabled={blocked} onClick={onRun}>
+            <Button className={WRAP} disabled={blocked} onClick={run}>
               <Icon aria-hidden />
               {copy.button}
             </Button>
@@ -99,7 +110,7 @@ export function AiVersionPanel({ action, mode, loading, busy, canRun, error, onR
       )}
 
       {hasResult && !loading && !error && (
-        <Button variant="outline" className={WRAP} disabled={blocked} onClick={onRun}>
+        <Button variant="outline" className={WRAP} disabled={blocked} onClick={run}>
           <RotateCcw aria-hidden />
           Volver a generar (IA externa)
         </Button>

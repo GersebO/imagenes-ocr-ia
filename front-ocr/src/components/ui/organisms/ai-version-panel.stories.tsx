@@ -88,3 +88,11 @@ export const WithResult: Story = {
 
 /** Vista a 360px. */
 export const Mobile: Story = { decorators: [frame(360, 420)] }
+
+/** Con otra solicitud de IA en curso el botón queda bloqueado. */
+export const Busy: Story = {
+  args: { busy: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: IMPROVE })).toBeDisabled()
+  },
+}

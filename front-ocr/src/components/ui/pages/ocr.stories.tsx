@@ -159,3 +159,10 @@ export const Unreadable: Story = {
   decorators: [desktop],
   render: () => <Screen ocrText={data.unreadableText} unreadable unreliable />,
 }
+
+/** Sin clave de IA: las pestañas lo explican. */
+export const AiDisabled: Story = {
+  name: '11 IA no configurada',
+  decorators: [desktop],
+  render: () => <Screen activeVersion="description" describe={{ ...data.aiIdle, mode: 'disabled' }} />,
+}

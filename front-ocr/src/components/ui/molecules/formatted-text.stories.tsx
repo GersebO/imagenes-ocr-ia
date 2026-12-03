@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 import { formattedDescription } from '../fixtures/ocr'
+import { frame } from '../fixtures/wireframe'
 import { FormattedText } from './formatted-text'
 import source from './formatted-text.tsx?raw'
 
@@ -32,5 +33,15 @@ export const HtmlAsText: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('region')).toHaveTextContent('<img src="x"')
     await expect(canvasElement.querySelector('img')).toBeNull()
+  },
+}
+
+/** Vista a 360px: las palabras largas se parten. */
+export const Mobile: Story = {
+  decorators: [frame(360, 300)],
+  args: { source: `Ruta: ${'carpeta-muy-larga'.repeat(8)}` },
+  play: async ({ canvas }) => {
+    const region = canvas.getByRole('region')
+    await expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth)
   },
 }

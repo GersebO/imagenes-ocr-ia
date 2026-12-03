@@ -175,6 +175,8 @@ export const OcrConverter: React.FC = () => {
   }
 
   const canRetry = !rejected && currentFile !== null
+  // Aunque falle el OCR, la imagen cargada se puede describir (ocr-functional §4.9)
+  const hasResultPanel = currentFile !== null && !isLoading
 
   return (
     <Workspace
@@ -199,27 +201,29 @@ export const OcrConverter: React.FC = () => {
         </>
       }
       result={
-        ocrResult && savings ? (
+        hasResultPanel ? (
           <>
             <OcrResult
               activeVersion={activeVersion}
               onSelectVersion={handleSelectVersion}
-              ocrText={ocrResult.text}
+              ocrText={ocrResult?.text ?? null}
               improvedText={improvedResult?.text ?? null}
               descriptionText={descriptionResult?.text ?? null}
-              improve={aiRequest('improve', Boolean(ocrResult.text), handleImprove)}
+              improve={aiRequest('improve', Boolean(ocrResult?.text), handleImprove)}
               describe={aiRequest('describe', currentFile !== null, handleDescribe)}
               unreadable={unreadable}
               aiOrigin={activeAiResult?.aiMode ?? null}
               copyStatus={copyStatus}
               onCopy={handleCopy}
             />
-            <TokenSavings
-              imageTokens={savings.imageTokens}
-              textTokens={savings.textTokens}
-              savingPercent={savings.savingPercent}
-              unreliable={unreadable && activeVersion !== 'description'}
-            />
+            {savings && (
+              <TokenSavings
+                imageTokens={savings.imageTokens}
+                textTokens={savings.textTokens}
+                savingPercent={savings.savingPercent}
+                unreliable={unreadable && activeVersion !== 'description'}
+              />
+            )}
             {lastAiUsage && accumulatedAiUsage && lastAiMode && (
               <AiUsage lastUsage={lastAiUsage} accumulatedUsage={accumulatedAiUsage} aiMode={lastAiMode} />
             )}

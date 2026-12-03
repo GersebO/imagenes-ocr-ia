@@ -127,3 +127,12 @@ export const Mobile: Story = {
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
   },
 }
+
+/** La extracción falló: la imagen todavía se puede describir. */
+export const OcrFailed: Story = {
+  args: { ocrText: null },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/No hay texto extraído/)).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Copiar texto' })).toBeDisabled()
+  },
+}

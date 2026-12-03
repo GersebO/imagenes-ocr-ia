@@ -117,3 +117,13 @@ export const WithError: Story = {
     await expect(args.error?.onRetry).toHaveBeenCalledOnce()
   },
 }
+
+/** Archivo rechazado: no se reintenta, se elige otro. */
+export const Rejected: Story = {
+  args: { error: { message: 'Formato no admitido. Usa PNG, JPG o WEBP' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('alert')).toHaveTextContent('No se pudo cargar la imagen')
+    await expect(canvas.getByRole('button', { name: 'Elegir otra imagen' })).toBeEnabled()
+    await expect(canvas.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  },
+}

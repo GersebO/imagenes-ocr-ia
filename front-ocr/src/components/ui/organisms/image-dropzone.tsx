@@ -33,6 +33,7 @@ export function ImageDropzone({
   onEmptyPaste,
 }: ImageDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const zoneRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const blocked = loading || disabled
 
@@ -58,6 +59,8 @@ export function ImageDropzone({
     <Card data-slot="image-dropzone">
       <CardContent className="@container/dropzone flex flex-col gap-3">
         <div
+          ref={zoneRef}
+          tabIndex={-1}
           role="region"
           aria-label="Zona para cargar la imagen"
           aria-busy={loading}
@@ -72,7 +75,7 @@ export function ImageDropzone({
             emit(event.dataTransfer.files)
           }}
           className={cn(
-            'flex min-w-0 flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-4 text-center transition-colors',
+            'flex min-w-0 flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-4 text-center transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring',
             !preview && 'py-12',
             dragging && !blocked && 'border-primary bg-muted',
           )}
@@ -125,10 +128,23 @@ export function ImageDropzone({
             <AlertTitle>{error.onRetry ? 'No se pudo extraer el texto' : 'No se pudo cargar la imagen'}</AlertTitle>
             <AlertDescription className="flex flex-col gap-2">
               <span>{error.message}</span>
-              {error.onRetry && (
-                <Button variant="outline" className="self-start" disabled={blocked} onClick={error.onRetry}>
+              {error.onRetry ? (
+                <Button
+                  variant="outline"
+                  className="self-start"
+                  disabled={blocked}
+                  onClick={() => {
+                    zoneRef.current?.focus()
+                    error.onRetry?.()
+                  }}
+                >
                   <RotateCcw aria-hidden />
                   Reintentar
+                </Button>
+              ) : (
+                <Button variant="outline" className="self-start" disabled={blocked} onClick={() => inputRef.current?.click()}>
+                  <ImageUp aria-hidden />
+                  Elegir otra imagen
                 </Button>
               )}
             </AlertDescription>

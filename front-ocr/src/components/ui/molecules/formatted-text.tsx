@@ -47,7 +47,7 @@ function renderBlock(block: Block, index: number) {
       <ul key={index} className="flex flex-col gap-1">
         {block.items.map((item, position) => (
           <li key={position} className={`flex gap-2 ${DEPTH_CLASS[item.depth]}`}>
-            <span aria-hidden className="shrink-0 text-muted-foreground tabular-nums">
+            <span aria-hidden={item.number === null} className="shrink-0 text-muted-foreground tabular-nums">
               {item.number === null ? '•' : `${item.number}.`}
             </span>
             <span className="min-w-0">{renderInline(item.content)}</span>

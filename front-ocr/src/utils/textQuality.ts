@@ -18,11 +18,12 @@ function isPlausibleWord(word: string): boolean {
 }
 
 export function isUnreadableText(text: string): boolean {
-  const compact = text.replace(/\s/g, '')
-  if (!compact) return false // «Sin texto» tiene su propio mensaje
+  if (!text.trim()) return false // «Sin texto» tiene su propio mensaje
 
-  const alphanumeric = countAlphanumeric(compact)
+  const alphanumeric = countAlphanumeric(text)
   if (alphanumeric === 0) return true
+  // Los bordes y separadores de tabla no cuentan como ruido
+  const compact = text.replace(/\s|\||:?-{3,}:?/g, '')
   if (compact.length < SHORT_SAMPLE) return false
   if (alphanumeric / compact.length < MIN_ALPHANUMERIC_RATIO) return true
 

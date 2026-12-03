@@ -29,4 +29,13 @@ describe("stripTextFences", () => {
     expect(stripTextFences("Usa ``` en línea")).toBe("Usa ``` en línea");
     expect(stripTextFences("```text\n```")).toBe("");
   });
+
+  it("keeps a code block without language nested in a markdown wrapper", () => {
+    expect(stripTextFences("```markdown\nCódigo:\n```\nls -la\n```\nfin\n```")).toBe("Código:\n```\nls -la\n```\nfin");
+  });
+
+  it("does not collapse blank lines inside the content", () => {
+    const code = "```python\na = 1\n\n\n\nb = 2\n```";
+    expect(stripTextFences(code)).toBe(code);
+  });
 });

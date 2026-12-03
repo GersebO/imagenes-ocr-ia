@@ -5,6 +5,7 @@ import { frame, Slot } from '../fixtures/wireframe'
 import { Workspace } from './workspace'
 import source from './workspace.tsx?raw'
 
+/** Distribución de la pantalla: avance arriba, imagen y resultado debajo. */
 const meta = {
   title: 'Templates/Workspace',
   component: Workspace,

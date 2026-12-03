@@ -11,6 +11,8 @@ describe('isUnreadableText', () => {
     'OK',
     'Informe trimestral\n\nLas ventas crecieron un 12 % respecto del año anterior.',
     '| 2024 | 1.200 | 35 % |\n| 2025 | 1.450 | 41 % |',
+    '| 5 | 8 | 3 | 9 | 2 | 7 |',
+    '| 1 | 2 | 3 |\n|---|---|---|\n| 4 | 5 | 6 |\n| 7 | 8 | 9 |',
     'Total: $ 45.990 - IVA incluido',
     'const x = () => { return 1; }',
     'The quick brown fox jumps over the lazy dog',

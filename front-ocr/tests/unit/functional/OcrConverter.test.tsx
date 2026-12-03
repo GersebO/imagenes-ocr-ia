@@ -309,6 +309,9 @@ describe('OcrConverter', () => {
   it('offers no retry for a file rejected in the browser (OCR-003)', async () => {
     const { upload } = await setup()
     await upload(new File(['x'], 'a.pdf', { type: 'application/pdf' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar la imagen')
+    expect(screen.getByRole('alert')).toHaveTextContent('Formato no admitido. Usa PNG, JPG o WEBP')
+    expect(screen.getByRole('button', { name: 'Elegir otra imagen' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
   })
 
@@ -340,5 +343,27 @@ describe('OcrConverter', () => {
     expect(savings.querySelector('.text-success')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Ir a Describir imagen' }))
     expect(screen.getByRole('tab', { name: 'Descripción' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('still allows describing the image when the OCR fails (OCR-003)', async () => {
+    aiEnabled()
+    vi.mocked(api.post).mockRejectedValueOnce(new AxiosError('network')).mockResolvedValueOnce(ok(describedResult))
+    const { user, upload } = await setup()
+    await upload(png())
+    expect(await screen.findByText(/No hay texto extraído/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Ahorro' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
+    await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
+    expect(await screen.findByRole('region', { name: 'Descripción de la imagen' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Ahorro' })).toHaveTextContent('98 %')
+  })
+
+  it('marks the current step as the flow advances (OCR-003)', async () => {
+    const { upload } = await setup()
+    const current = () => screen.getAllByRole('listitem').find((item) => item.getAttribute('aria-current') === 'step')
+    expect(current()).toHaveTextContent('Subir imagen')
+    await upload(png())
+    await screen.findByRole('textbox', { name: 'Texto extraído' })
+    expect(current()).toHaveTextContent('Mejorar o describir')
   })
 })
