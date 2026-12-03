@@ -1,17 +1,17 @@
 // Pantallas completas con datos de ejemplo. Las pages reales están en src/app/.
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentProps, ComponentType, ReactNode } from 'react'
 import { fn } from 'storybook/test'
-import { Alert, AlertDescription } from '../atoms/alert'
 import * as data from '../fixtures/ocr'
 import { frame } from '../fixtures/wireframe'
-import { AiActions } from '../organisms/ai-actions'
+import { Steps } from '../molecules/steps'
 import { AiUsage } from '../organisms/ai-usage'
 import { AppSidebar } from '../organisms/app-sidebar'
 import { ImageDropzone } from '../organisms/image-dropzone'
 import { OcrResult } from '../organisms/ocr-result'
 import { TokenSavings } from '../organisms/token-savings'
 import { AppShell } from '../templates/app-shell'
+import { Workspace } from '../templates/workspace'
 
 const desktop = (Story: ComponentType) => (
   <div style={{ width: 1200, height: 900 }}>
@@ -43,7 +43,41 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const dropzone = { onFiles: fn(), onEmptyPaste: fn() }
-const aiCallbacks = { onImprove: fn(), onDescribe: fn() }
+const resultArgs = {
+  onSelectVersion: fn(),
+  ocrText: data.extractedText,
+  improvedText: null,
+  descriptionText: null,
+  improve: data.aiIdle,
+  describe: data.aiIdle,
+  copyStatus: 'idle' as const,
+  onCopy: fn(),
+}
+const header = <Steps steps={data.steps} />
+
+type ResultProps = Partial<ComponentProps<typeof OcrResult>>
+
+function Screen({ savings = data.savings, unreliable = false, usage = false, ...props }: ResultProps & {
+  savings?: typeof data.savings | typeof data.noText
+  unreliable?: boolean
+  usage?: boolean
+}) {
+  return (
+    <Shell>
+      <Workspace
+        header={header}
+        source={<ImageDropzone {...dropzone} preview={data.preview} />}
+        result={
+          <>
+            <OcrResult {...resultArgs} activeVersion="ocr" {...props} />
+            <TokenSavings {...savings} unreliable={unreliable} />
+            {usage && <AiUsage lastUsage={data.lastAiUsage} accumulatedUsage={data.accumulatedAiUsage} aiMode="live" />}
+          </>
+        }
+      />
+    </Shell>
+  )
+}
 
 /** Antes de cargar una imagen. */
 export const Initial: Story = {
@@ -51,8 +85,7 @@ export const Initial: Story = {
   decorators: [desktop],
   render: () => (
     <Shell>
-      <ImageDropzone {...dropzone} />
-      <AiActions aiMode="disabled" canImprove={false} canDescribe={false} loadingAction={null} {...aiCallbacks} />
+      <Workspace header={header} source={<ImageDropzone {...dropzone} />} />
     </Shell>
   ),
 }
@@ -63,48 +96,26 @@ export const Converting: Story = {
   decorators: [desktop],
   render: () => (
     <Shell>
-      <ImageDropzone {...dropzone} preview={data.preview} loading />
+      <Workspace header={header} source={<ImageDropzone {...dropzone} preview={data.preview} loading />} />
     </Shell>
   ),
 }
 
-const result = (
-  <Shell>
-    <ImageDropzone {...dropzone} preview={data.preview} />
-    <AiActions aiMode="disabled" canImprove canDescribe loadingAction={null} {...aiCallbacks} />
-    <TokenSavings {...data.savings} />
-    <OcrResult text={data.extractedText} copyStatus="idle" onCopy={fn()} />
-  </Shell>
-)
-
-/** Conversión terminada (IA deshabilitada, igual que MVP). */
-export const WithResult: Story = { name: '03 Con resultado', decorators: [desktop], render: () => result }
+/** Conversión terminada. */
+export const WithResult: Story = { name: '03 Con resultado', decorators: [desktop], render: () => <Screen /> }
 
 /** El texto cuesta más que la imagen. */
 export const WithoutSaving: Story = {
   name: '04 Sin ahorro',
   decorators: [desktop],
-  render: () => (
-    <Shell>
-      <ImageDropzone {...dropzone} preview={data.preview} />
-      <TokenSavings {...data.noSavings} />
-      <OcrResult text={data.extractedText} copyStatus="idle" onCopy={fn()} />
-    </Shell>
-  ),
+  render: () => <Screen savings={data.noSavings} />,
 }
 
 /** La imagen no tiene texto en OCR, pero permite describirla con IA. */
 export const WithoutText: Story = {
   name: '05 Sin texto',
   decorators: [desktop],
-  render: () => (
-    <Shell>
-      <ImageDropzone {...dropzone} preview={data.preview} />
-      <AiActions aiMode="live" canImprove={false} canDescribe loadingAction={null} {...aiCallbacks} />
-      <TokenSavings {...data.noText} />
-      <OcrResult text="" copyStatus="idle" onCopy={fn()} />
-    </Shell>
-  ),
+  render: () => <Screen ocrText="" savings={data.noText} />,
 }
 
 /** La API no responde. */
@@ -113,37 +124,25 @@ export const WithError: Story = {
   decorators: [desktop],
   render: () => (
     <Shell>
-      <ImageDropzone {...dropzone} />
-      <Alert variant="destructive">
-        <AlertDescription>{data.connectionError}</AlertDescription>
-      </Alert>
+      <Workspace
+        header={header}
+        source={
+          <ImageDropzone {...dropzone} preview={data.preview} error={{ message: data.connectionError, onRetry: fn() }} />
+        }
+      />
     </Shell>
   ),
 }
 
-/** El resultado a 390px. */
-export const Mobile: Story = { name: '07 Móvil con resultado', decorators: [frame(390, 844)], render: () => result }
+/** El resultado a 360px. */
+export const Mobile: Story = { name: '07 Móvil con resultado', decorators: [frame(360, 844)], render: () => <Screen /> }
 
-/** Tres versiones disponibles con IA activa y consumo separado del ahorro. */
+/** Versión mejorada con IA y consumo separado del ahorro. */
 export const WithAiVersions: Story = {
   name: '08 Con versiones de IA',
   decorators: [desktop],
   render: () => (
-    <Shell>
-      <ImageDropzone {...dropzone} preview={data.preview} />
-      <AiActions aiMode="live" canImprove canDescribe loadingAction={null} {...aiCallbacks} />
-      <TokenSavings {...data.improvedSavings} />
-      <AiUsage lastUsage={data.lastAiUsage} accumulatedUsage={data.accumulatedAiUsage} aiMode="live" />
-      <OcrResult
-        text={data.improvedText}
-        copyStatus="idle"
-        onCopy={fn()}
-        activeVersion="improved"
-        availableVersions={['ocr', 'improved', 'description']}
-        onSelectVersion={fn()}
-        aiOrigin="live"
-      />
-    </Shell>
+    <Screen activeVersion="improved" improvedText={data.improvedText} aiOrigin="live" savings={data.improvedSavings} usage />
   ),
 }
 
@@ -151,22 +150,12 @@ export const WithAiVersions: Story = {
 export const WithAiErrorKeepingOcr: Story = {
   name: '09 Error de IA conservando OCR',
   decorators: [desktop],
-  render: () => (
-    <Shell>
-      <ImageDropzone {...dropzone} preview={data.preview} />
-      <AiActions aiMode="live" canImprove canDescribe loadingAction={null} {...aiCallbacks} />
-      <Alert variant="destructive">
-        <AlertDescription>{data.aiFailureError}</AlertDescription>
-      </Alert>
-      <TokenSavings {...data.savings} />
-      <OcrResult
-        text={data.extractedText}
-        copyStatus="idle"
-        onCopy={fn()}
-        activeVersion="ocr"
-        availableVersions={['ocr']}
-        onSelectVersion={fn()}
-      />
-    </Shell>
-  ),
+  render: () => <Screen activeVersion="improved" improve={{ ...data.aiIdle, error: data.aiFailureError }} />,
+}
+
+/** El OCR solo obtuvo ruido. */
+export const Unreadable: Story = {
+  name: '10 Texto ilegible',
+  decorators: [desktop],
+  render: () => <Screen ocrText={data.unreadableText} unreadable unreliable />,
 }

@@ -107,3 +107,13 @@ export const DisabledDuringAi: Story = {
     await expect(args.onFiles).not.toHaveBeenCalled()
   },
 }
+
+/** La conversión falló: mensaje claro y reintento. */
+export const WithError: Story = {
+  args: { preview, error: { message: 'No se pudo conectar con el servidor', onRetry: fn() } },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor')
+    await userEvent.click(canvas.getByRole('button', { name: 'Reintentar' }))
+    await expect(args.error?.onRetry).toHaveBeenCalledOnce()
+  },
+}

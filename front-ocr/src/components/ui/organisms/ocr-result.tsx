@@ -1,102 +1,128 @@
-import { Copy } from 'lucide-react'
-import { Alert, AlertDescription } from '@/components/ui/atoms/alert'
+import { Copy, Eye, TriangleAlert } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/atoms/alert'
 import { Badge } from '@/components/ui/atoms/badge'
 import { Button } from '@/components/ui/atoms/button'
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/atoms/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/atoms/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/atoms/tabs'
 import { Textarea } from '@/components/ui/atoms/textarea'
+import { FormattedText } from '@/components/ui/molecules/formatted-text'
+import { type AiRequestState, AiVersionPanel } from './ai-version-panel'
 
 type OcrResultVersion = 'ocr' | 'improved' | 'description'
 
 interface OcrResultProps {
-  /** Texto de la versión elegida; vacío si no se detectó texto en OCR. */
-  text: string
+  /** Versión visible (S-4). */
+  activeVersion: OcrResultVersion
+  /** Cambia la versión visible. */
+  onSelectVersion: (version: OcrResultVersion) => void
+  /** Texto del OCR; vacío si no se detectó texto. */
+  ocrText: string
+  /** Texto mejorado en Markdown; null si aún no se generó. */
+  improvedText: string | null
+  /** Descripción en Markdown simple; null si aún no se generó. */
+  descriptionText: string | null
+  /** Estado de «Mejorar texto». */
+  improve: AiRequestState
+  /** Estado de «Describir imagen». */
+  describe: AiRequestState
+  /** El texto del OCR es casi solo ruido. */
+  unreadable?: boolean
+  /** Origen de la versión visible cuando proviene de la mini IA. */
+  aiOrigin?: 'live' | 'mock' | null
   /** Resultado del último intento de copia. */
   copyStatus: 'idle' | 'copied' | 'failed'
-  /** Se pidió copiar el texto de la versión elegida. */
+  /** Se pidió copiar la versión visible. */
   onCopy: () => void
-  /** Versión actualmente visible (S-4). */
-  activeVersion?: OcrResultVersion
-  /** Versiones disponibles para la imagen actual. */
-  availableVersions?: readonly OcrResultVersion[]
-  /** Cambia la versión seleccionada en el selector. */
-  onSelectVersion?: (version: OcrResultVersion) => void
-  /** Origen de la versión actual cuando proviene de mini IA. */
-  aiOrigin?: 'live' | 'mock' | null
 }
 
-const VERSION_OPTIONS: readonly { key: OcrResultVersion; label: string }[] = [
-  { key: 'ocr', label: 'OCR' },
-  { key: 'improved', label: 'Mejorado' },
-  { key: 'description', label: 'Descripción' },
-]
+const TEXT_CLASS = 'max-h-[28rem] min-h-40'
 
 export function OcrResult({
-  text,
+  activeVersion,
+  onSelectVersion,
+  ocrText,
+  improvedText,
+  descriptionText,
+  improve,
+  describe,
+  unreadable = false,
+  aiOrigin = null,
   copyStatus,
   onCopy,
-  activeVersion = 'ocr',
-  availableVersions = ['ocr'],
-  onSelectVersion,
-  aiOrigin = null,
 }: OcrResultProps) {
-  const showExternalNotice = activeVersion !== 'ocr' && aiOrigin === 'live'
-  const showMockNotice = activeVersion !== 'ocr' && aiOrigin === 'mock'
+  const activeText = { ocr: ocrText, improved: improvedText, description: descriptionText }[activeVersion]
 
   return (
-    <Card data-slot="ocr-result" className="@container/ocr-result">
-      <CardHeader>
+    <Card data-slot="ocr-result" className="@container/ocr-result min-w-0">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>Texto extraído</CardTitle>
-          {showExternalNotice && <Badge variant="secondary">IA externa</Badge>}
-          {showMockNotice && <Badge variant="warning">IA simulada</Badge>}
+          <CardTitle>
+            <h2>Resultado</h2>
+          </CardTitle>
+          {aiOrigin === 'live' && <Badge variant="secondary">IA externa</Badge>}
+          {aiOrigin === 'mock' && <Badge variant="warning">IA simulada</Badge>}
         </div>
-        <CardAction>
-          <Button onClick={onCopy} disabled={!text}>
-            <Copy aria-hidden />
-            Copiar texto
-          </Button>
-        </CardAction>
+        <Button onClick={onCopy} disabled={!activeText}>
+          <Copy aria-hidden />
+          Copiar texto
+        </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {onSelectVersion && (
-          <div
-            role="tablist"
-            aria-label="Versiones del resultado"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {VERSION_OPTIONS.map((option) => {
-              const isAvailable = availableVersions.includes(option.key)
-              const isSelected = activeVersion === option.key
-              return (
-                <Button
-                  key={option.key}
-                  type="button"
-                  role="tab"
-                  size="sm"
-                  aria-selected={isSelected}
-                  variant={isSelected ? 'default' : 'outline'}
-                  disabled={!isAvailable}
-                  onClick={() => onSelectVersion(option.key)}
-                >
-                  {option.label}
-                </Button>
-              )
-            })}
-          </div>
-        )}
+        <Tabs value={activeVersion} onValueChange={(value) => onSelectVersion(value as OcrResultVersion)}>
+          <TabsList aria-label="Versiones del resultado">
+            <TabsTrigger value="ocr">OCR</TabsTrigger>
+            <TabsTrigger value="improved">Mejorado</TabsTrigger>
+            <TabsTrigger value="description">Descripción</TabsTrigger>
+          </TabsList>
 
-        {showExternalNotice && (
+          <TabsContent value="ocr" className="flex flex-col gap-3">
+            {unreadable && (
+              <Alert variant="warning">
+                <TriangleAlert aria-hidden />
+                <AlertTitle>El texto extraído parece ilegible</AlertTitle>
+                <AlertDescription className="flex flex-col gap-2">
+                  <span>Son casi solo símbolos. Para esta imagen conviene usar «Describir imagen».</span>
+                  <Button
+                    variant="outline"
+                    className="h-auto min-h-9 max-w-full self-start py-1.5 whitespace-normal"
+                    onClick={() => onSelectVersion('description')}
+                  >
+                    <Eye aria-hidden />
+                    Ir a Describir imagen
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {ocrText ? (
+              <Textarea aria-label="Texto extraído" value={ocrText} readOnly className={TEXT_CLASS} />
+            ) : (
+              <p className="text-muted-foreground">
+                No se detectó texto en la imagen. Puedes pedir una descripción en la pestaña «Descripción».
+              </p>
+            )}
+          </TabsContent>
+
+          <TabsContent value="improved">
+            <AiVersionPanel action="improve" {...improve}>
+              {improvedText !== null && (
+                <Textarea aria-label="Texto mejorado" value={improvedText} readOnly className={TEXT_CLASS} />
+              )}
+            </AiVersionPanel>
+          </TabsContent>
+
+          <TabsContent value="description">
+            <AiVersionPanel action="describe" {...describe}>
+              {descriptionText !== null && <FormattedText source={descriptionText} label="Descripción de la imagen" />}
+            </AiVersionPanel>
+          </TabsContent>
+        </Tabs>
+
+        {aiOrigin === 'live' && (
           <p className="text-xs text-muted-foreground">
             Resultado generado con servicio externo de IA (el contenido salió del equipo)
           </p>
         )}
-
-        {text ? (
-          <Textarea aria-label="Texto extraído" value={text} readOnly className="max-h-96 min-h-40" />
-        ) : (
-          <p className="text-muted-foreground">No se detectó texto en la imagen</p>
-        )}
-        <p role="status" className="text-success">
+        <p role="status" className="text-success empty:hidden">
           {copyStatus === 'copied' ? 'Texto copiado' : ''}
         </p>
         {copyStatus === 'failed' && (

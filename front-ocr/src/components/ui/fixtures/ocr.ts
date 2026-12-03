@@ -46,3 +46,16 @@ export const connectionError = 'No se pudo conectar con el servidor'
 export const aiFailureError = 'No se pudo completar la solicitud de IA. Se conserva el resultado del OCR'
 
 export const actions = { copy: 'Copiar texto', select: 'Seleccionar imagen' }
+
+export const steps = [
+  { id: 'upload', label: 'Subir imagen', hint: 'PNG, JPG o WEBP', status: 'done' as const },
+  { id: 'extract', label: 'Extraer texto', hint: 'Automático y local', status: 'done' as const },
+  { id: 'ai', label: 'Mejorar o describir', hint: 'Opcional, con IA externa', status: 'current' as const },
+]
+
+export const formattedDescription =
+  '**Gráfico de barras** con cuatro trimestres.\n\n- El **T4** es el más alto.\n- Eje vertical en *miles*.'
+
+export const unreadableText = '~ | = ) _ ¢ & ; : ~~ | « 4 ° } {'
+
+export const aiIdle = { mode: 'live' as const, loading: false, busy: false, canRun: true, error: null, onRun: () => {} }

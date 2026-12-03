@@ -1,8 +1,9 @@
 'use client'
 
-import { ImageUp } from 'lucide-react'
+import { ImageUp, RotateCcw } from 'lucide-react'
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/atoms/alert'
 import { Button } from '@/components/ui/atoms/button'
 import { Card, CardContent } from '@/components/ui/atoms/card'
 import { Spinner } from '@/components/ui/atoms/spinner'
@@ -15,6 +16,8 @@ interface ImageDropzoneProps {
   loading?: boolean
   /** Deshabilita la carga de nuevas imágenes sin mostrar el mensaje de OCR (p. ej. mientras corre IA). */
   disabled?: boolean
+  /** Último problema al cargar o convertir. Con `onRetry` se puede repetir la conversión. */
+  error?: { message: string; onRetry?: () => void } | null
   /** Archivos soltados, pegados o seleccionados. La validación la hace quien recibe. */
   onFiles: (files: File[]) => void
   /** Se pegó algo que no contiene archivos. */
@@ -25,6 +28,7 @@ export function ImageDropzone({
   preview,
   loading = false,
   disabled = false,
+  error = null,
   onFiles,
   onEmptyPaste,
 }: ImageDropzoneProps) {
@@ -52,7 +56,7 @@ export function ImageDropzone({
 
   return (
     <Card data-slot="image-dropzone">
-      <CardContent>
+      <CardContent className="@container/dropzone flex flex-col gap-3">
         <div
           role="region"
           aria-label="Zona para cargar la imagen"
@@ -68,19 +72,20 @@ export function ImageDropzone({
             emit(event.dataTransfer.files)
           }}
           className={cn(
-            'flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors',
+            'flex min-w-0 flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-4 text-center transition-colors',
+            !preview && 'py-12',
             dragging && !blocked && 'border-primary bg-muted',
           )}
         >
           {preview ? (
-            <figure className="flex flex-col items-center gap-1">
+            <figure className="flex max-w-full flex-col items-center gap-1">
               <Image
                 src={preview.url}
                 alt={`Vista previa de ${preview.name}`}
-                width={320}
-                height={180}
+                width={640}
+                height={360}
                 unoptimized
-                className="h-auto max-h-48 w-auto max-w-full object-contain"
+                className="h-auto max-h-48 w-auto max-w-full rounded-md object-contain @sm/dropzone:max-h-[55vh]"
               />
               <figcaption className="text-xs break-all text-muted-foreground">{preview.name}</figcaption>
             </figure>
@@ -91,7 +96,7 @@ export function ImageDropzone({
           {loading ? (
             <div className="flex items-center gap-2">
               <Spinner />
-              <p>Convirtiendo imagen…</p>
+              <p role="status">Convirtiendo imagen…</p>
             </div>
           ) : (
             <p className="text-muted-foreground">Arrastra una imagen, pégala con Ctrl+V o selecciónala</p>
@@ -115,6 +120,20 @@ export function ImageDropzone({
             }}
           />
         </div>
+        {error && (
+          <Alert variant="destructive">
+            <AlertTitle>{error.onRetry ? 'No se pudo extraer el texto' : 'No se pudo cargar la imagen'}</AlertTitle>
+            <AlertDescription className="flex flex-col gap-2">
+              <span>{error.message}</span>
+              {error.onRetry && (
+                <Button variant="outline" className="self-start" disabled={blocked} onClick={error.onRetry}>
+                  <RotateCcw aria-hidden />
+                  Reintentar
+                </Button>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
       </CardContent>
     </Card>
   )

@@ -69,3 +69,14 @@ export const Mobile: Story = {
     await expect(cardTops(canvas.getAllByRole('group')).size).toBe(3)
   },
 }
+
+/** Con texto ilegible el ahorro no se presenta como un logro. */
+export const Unreliable: Story = {
+  decorators: [desktop],
+  args: { unreliable: true },
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('group', { name: 'Ahorro' })
+    await expect(card).toHaveTextContent('no confiable')
+    await expect(card.querySelector('.text-success')).toBeNull()
+  },
+}
