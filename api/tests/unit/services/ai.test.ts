@@ -125,4 +125,22 @@ describe("ai service", () => {
     await expect(AiService.improve("hola", 100, disabled)).rejects.toMatchObject({ statusCode: 503 });
     await expect(AiService.describe(png, disabled)).rejects.toMatchObject({ statusCode: 503 });
   });
+
+  it("strips code fences from AI answers before counting tokens (OCR-003)", async () => {
+    const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 };
+    const client = makeClient({
+      improveText: vi.fn().mockResolvedValue({ text: "```text\nTexto limpio\n```", usage }),
+      describeImage: vi.fn().mockResolvedValue({ text: "```markdown\nUn gráfico\n```", usage }),
+    });
+
+    await expect(AiService.improve("Texto limpio", 100, client)).resolves.toMatchObject({ text: "Texto limpio" });
+    await expect(AiService.describe(png, client)).resolves.toMatchObject({ text: "Un gráfico" });
+  });
+
+  it("treats an answer made only of fences as a provider failure (OCR-003)", async () => {
+    const client = makeClient({
+      improveText: vi.fn().mockResolvedValue({ text: "```text\n```", usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 } }),
+    });
+    await expect(AiService.improve("hola", 100, client)).rejects.toMatchObject({ statusCode: 502 });
+  });
 });

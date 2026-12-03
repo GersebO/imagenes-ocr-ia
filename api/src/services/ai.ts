@@ -1,7 +1,8 @@
 import { getAiClient } from "../engines";
 import { prepareForAi, readMetadata } from "../engines/imageProcessor";
 import type { AiDescribeResult, AiImproveResult, AiStatus } from "../interfaces/ai";
-import { AiClient, AiDisabledError, AiTimeoutError } from "../interfaces/engines";
+import { AiClient, AiCompletion, AiDisabledError, AiProviderError, AiTimeoutError } from "../interfaces/engines";
+import { stripTextFences } from "../utils/aiText";
 import config from "../utils/config";
 import { AppError, ValidationError } from "../utils/errors";
 import { detectImageType } from "../utils/imageType";
@@ -39,6 +40,12 @@ function translateAiError(operation: "improve" | "describe", startedAt: number, 
   throw new AppError(AI_FAILURE_MESSAGE, 502);
 }
 
+function cleanCompletion(completion: AiCompletion): AiCompletion {
+  const text = stripTextFences(completion.text);
+  if (!text) throw new AiProviderError("AI response contained only code fences");
+  return { ...completion, text };
+}
+
 export function getStatus(client: AiClient = getAiClient()): AiStatus {
   return {
     enabled: client.isEnabled(),
@@ -60,7 +67,7 @@ export async function improve(
 
   const startedAt = Date.now();
   try {
-    const completion = await client.improveText(text);
+    const completion = cleanCompletion(await client.improveText(text));
     const textTokens = countTextTokens(completion.text);
     const savingPercent = calculateSavingPercent(imageTokens, textTokens);
 
@@ -119,7 +126,7 @@ export async function describe(
 
   const startedAt = Date.now();
   try {
-    const completion = await client.describeImage(prepared.buffer, prepared.mediaType);
+    const completion = cleanCompletion(await client.describeImage(prepared.buffer, prepared.mediaType));
     const resized = resizedDimensions(size.width, size.height);
     const imageTokens = countImageTokens(resized.width, resized.height);
     const textTokens = countTextTokens(completion.text);

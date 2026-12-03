@@ -128,4 +128,24 @@ describe("MiniMaxAiClient", () => {
     const client = makeClient(slowFetch, 15);
     await expect(client.improveText("hola")).rejects.toBeInstanceOf(AiTimeoutError);
   });
+
+  it("uses a low temperature and asks for standard Spanish without code fences (OCR-003)", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const fakeFetch: typeof fetch = vi.fn(async (_input, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(
+        JSON.stringify({ content: [{ type: "text", text: "ok" }], usage: { input_tokens: 1, output_tokens: 1 } }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    const client = makeClient(fakeFetch);
+    await client.improveText("texto");
+    await client.describeImage(Buffer.from("x"), "image/png");
+
+    expect(bodies.map((body) => body.temperature)).toEqual([0.2, 0.2]);
+    expect(IMPROVE_SYSTEM_PROMPT).toContain("NO envuelvas la respuesta en un bloque de código");
+    expect(DESCRIBE_SYSTEM_PROMPT).toContain("únicamente en español estándar");
+    expect(DESCRIBE_SYSTEM_PROMPT).toContain("No inventes palabras");
+  });
 });
