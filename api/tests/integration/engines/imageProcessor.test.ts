@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { prepare, readMetadata } from "../../../src/engines/imageProcessor";
+import { prepare, prepareForAi, readMetadata } from "../../../src/engines/imageProcessor";
 import { recognize, terminate } from "../../../src/engines/ocrEngine";
 
 const fixture = (name: string) => readFileSync(path.join(__dirname, "../../fixtures", name));
@@ -53,5 +53,20 @@ describe("imageProcessor", () => {
   it("fails on a damaged file", async () => {
     const damaged = Buffer.concat([fixture("english.png").subarray(0, 40), Buffer.from("broken")]);
     await expect(prepare(damaged, { width: 900, height: 260 })).rejects.toBeDefined();
+  });
+
+  it("prepares an image for AI preserving color and downscaling only above AI_MAX_IMAGE_EDGE", async () => {
+    const colorful = await sharp({
+      create: { width: 3000, height: 1500, channels: 3, background: { r: 220, g: 40, b: 20 } },
+    })
+      .png()
+      .toBuffer();
+
+    const { buffer, mediaType } = await prepareForAi(colorful, { width: 3000, height: 1500 }, "png");
+    expect(mediaType).toBe("image/png");
+    const meta = await sharp(buffer).metadata();
+    expect(meta.width).toBe(2048);
+    expect(meta.height).toBe(1024);
+    expect(meta.channels).toBeGreaterThanOrEqual(3);
   });
 });
