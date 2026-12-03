@@ -96,3 +96,34 @@ export const WithPreview: Story = {
     await expect(canvas.getByRole('img', { name: 'Vista previa de captura.png' })).toBeInTheDocument()
   },
 }
+
+/** Deshabilitada durante una operación de IA sin mostrar el mensaje de OCR. */
+export const DisabledDuringAi: Story = {
+  args: { preview, disabled: true },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.queryByText('Convirtiendo imagen…')).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Seleccionar imagen' })).toBeDisabled()
+    paste(transfer(image()))
+    await expect(args.onFiles).not.toHaveBeenCalled()
+  },
+}
+
+/** La conversión falló: mensaje claro y reintento. */
+export const WithError: Story = {
+  args: { preview, error: { message: 'No se pudo conectar con el servidor', onRetry: fn() } },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor')
+    await userEvent.click(canvas.getByRole('button', { name: 'Reintentar' }))
+    await expect(args.error?.onRetry).toHaveBeenCalledOnce()
+  },
+}
+
+/** Archivo rechazado: no se reintenta, se elige otro. */
+export const Rejected: Story = {
+  args: { error: { message: 'Formato no admitido. Usa PNG, JPG o WEBP' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('alert')).toHaveTextContent('No se pudo cargar la imagen')
+    await expect(canvas.getByRole('button', { name: 'Elegir otra imagen' })).toBeEnabled()
+    await expect(canvas.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  },
+}

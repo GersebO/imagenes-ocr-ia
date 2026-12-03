@@ -31,7 +31,7 @@ Este proyecto sigue los estándares del equipo. Léelos antes de cambiar una cap
 - Front: `yarn typecheck` · `yarn lint` · `yarn test` · `yarn build-storybook` (si tocaste ui).
 
 ## Mapa del proyecto
-- Requerimiento: `requerimiento-ocr-tokens.md` · Specs: `docs/specs/`
+- Requerimiento: `docs/specs/requerimiento-ocr-tokens.md` · Specs: `docs/specs/` · Legado: `docs/legacy/`
 - API: `api/`
 - Front: `front-ocr/`
 - Migraciones: no hay; el MVP no usa BD (ver `desviaciones.md`, DV-02)

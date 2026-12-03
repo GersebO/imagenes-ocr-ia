@@ -1,12 +1,12 @@
 import app from "./app";
-import { initialize, terminate } from "./engines/ocrEngine";
+import { ocrEngine } from "./engines";
 import config from "./utils/config";
 import logger from "./utils/logger";
 
 async function startServer(): Promise<void> {
   // El motor de OCR debe estar listo antes de aceptar requests
   try {
-    await initialize();
+    await ocrEngine.initialize();
   } catch (err) {
     logger.fatal({ err }, "No se pudo iniciar el motor de OCR");
     process.exit(1);
@@ -18,7 +18,13 @@ async function startServer(): Promise<void> {
       process.exit(1);
     }
     logger.info(
-      { host: config.apiHost, port: config.apiPort, env: config.nodeEnv, version: config.apiVersion },
+      {
+        host: config.apiHost,
+        port: config.apiPort,
+        env: config.nodeEnv,
+        version: config.apiVersion,
+        aiMode: config.ai.mode,
+      },
       `${config.apiName} iniciado correctamente`,
     );
   });
@@ -29,7 +35,7 @@ async function startServer(): Promise<void> {
 
     server.close(async () => {
       try {
-        await terminate();
+        await ocrEngine.terminate();
         logger.info("Motor de OCR detenido. Saliendo.");
       } catch (err) {
         logger.error({ err }, "Error al detener el motor de OCR");
