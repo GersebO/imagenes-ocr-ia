@@ -1,5 +1,6 @@
 import express from "express";
 import hpp from "hpp";
+import { getAiClient } from "./engines";
 import { isReady } from "./engines/ocrEngine";
 import { corsMiddleware } from "./middlewares/cors";
 import { errorHandler } from "./middlewares/errorHandler";
@@ -20,15 +21,27 @@ app.use(corsMiddleware);
 app.use(generalLimiter);
 app.use(hpp());
 
-// ─── Parseo de Body (la subida de imágenes va solo en su ruta) ───
-app.use(express.json({ limit: "10kb" }));
+// ─── Parseo de Body (100kb solo en /ai/improve por DV-18; 10kb global en el resto) ───
+const defaultJsonParser = express.json({ limit: "10kb" });
+const aiImproveJsonParser = express.json({ limit: "100kb" });
+const aiImprovePath = `/api/${config.apiVersion}/ai/improve`;
+
+app.use((req, res, next) => {
+  if (req.path === aiImprovePath) {
+    aiImproveJsonParser(req, res, next);
+    return;
+  }
+  defaultJsonParser(req, res, next);
+});
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 
 app.use(requestLogger);
 
-// ─── Health Check (sin BD: verifica el motor de OCR) ───
+// ─── Health Check (sin BD: verifica OCR e informa estado de IA sin fallar si IA está apagada, RQ-14) ───
 app.get("/health", (_req, res) => {
   const ready = isReady();
+  const aiMode = getAiClient().mode;
+  const ai = aiMode === "live" ? "enabled" : aiMode;
   res.status(ready ? 200 : 503).json({
     status: ready ? "ok" : "error",
     service: config.apiName,
@@ -36,6 +49,7 @@ app.get("/health", (_req, res) => {
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     ocr: ready ? "ready" : "not_ready",
+    ai,
   });
 });
 

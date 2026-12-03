@@ -1,12 +1,19 @@
 # SOLO para desarrollo local. Sin base de datos (DV-02).
+# En Linux, network_mode: host permite que la API escuche en 127.0.0.1 también dentro del contenedor (DV-08, Q-3).
+# Nota: en macOS/Windows (Docker Desktop), ejecutar `yarn dev` directo en el host.
+# Nota: el Dockerfile fija NODE_ENV=production, por lo que AI_MODE=mock abortará el arranque (DV-17).
 services:
   api:
     build:
       context: .
       target: production
-    ports:
-      - "127.0.0.1:3001:3001" # DV-08: sin login, no se publica en la red
+    network_mode: host
     environment:
-      API_HOST: 0.0.0.0 # Dentro del contenedor
+      API_HOST: 127.0.0.1
+      API_PORT: 3001
       CORS_ALLOWED_ORIGINS: http://localhost:3000
+      # Configurar MINIMAX_API_KEY fuera del repo (p. ej. vía archivo .env local o variable del shell)
+      MINIMAX_API_KEY: ${MINIMAX_API_KEY:-}
+      MINIMAX_MODEL: ${MINIMAX_MODEL:-MiniMax-M3.1-Flash}
+      MINIMAX_BASE_URL: ${MINIMAX_BASE_URL:-https://api.minimax.io/anthropic}
     restart: unless-stopped

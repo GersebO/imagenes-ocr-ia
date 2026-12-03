@@ -76,4 +76,16 @@ describe("ocr service", () => {
     expect(error).toBeInstanceOf(AppError);
     expect(error).toMatchObject({ statusCode: status, message });
   });
+
+  it("accepts any injected OcrEngine implementation (CA-21)", async () => {
+    const customEngine = {
+      initialize: vi.fn(),
+      isReady: vi.fn().mockReturnValue(true),
+      recognize: vi.fn().mockResolvedValue("Texto inyectado"),
+      terminate: vi.fn(),
+    };
+    const result = await convert(png, customEngine);
+    expect(customEngine.recognize).toHaveBeenCalledTimes(1);
+    expect(result.text).toBe("Texto inyectado");
+  });
 });

@@ -1,5 +1,6 @@
 import { prepare, readMetadata } from "../engines/imageProcessor";
 import { OcrTimeoutError, recognize } from "../engines/ocrEngine";
+import type { OcrEngine } from "../interfaces/engines";
 import type { OcrResult } from "../interfaces/ocr";
 import { cleanText } from "../utils/cleanText";
 import config from "../utils/config";
@@ -9,6 +10,10 @@ import logger from "../utils/logger";
 import { calculateSavingPercent, countImageTokens, countTextTokens, Dimensions, resizedDimensions } from "../utils/tokens";
 
 const UNREADABLE = "No se pudo leer la imagen";
+
+const defaultOcrEngine: Pick<OcrEngine, "recognize"> = {
+  recognize,
+};
 
 async function readImage(image: Buffer): Promise<{ size: Dimensions; prepared: Buffer }> {
   let size: Dimensions;
@@ -29,9 +34,9 @@ async function readImage(image: Buffer): Promise<{ size: Dimensions; prepared: B
   }
 }
 
-async function extractText(prepared: Buffer): Promise<string> {
+async function extractText(prepared: Buffer, engine: Pick<OcrEngine, "recognize">): Promise<string> {
   try {
-    return cleanText(await recognize(prepared));
+    return cleanText(await engine.recognize(prepared));
   } catch (err) {
     if (err instanceof OcrTimeoutError) {
       throw new AppError("La conversión tardó demasiado. Prueba con una imagen más pequeña", 503);
@@ -42,12 +47,15 @@ async function extractText(prepared: Buffer): Promise<string> {
   }
 }
 
-export async function convert(image: Buffer | undefined): Promise<OcrResult> {
+export async function convert(
+  image: Buffer | undefined,
+  engine: Pick<OcrEngine, "recognize"> = defaultOcrEngine,
+): Promise<OcrResult> {
   if (!image) throw new ValidationError("Debes enviar una imagen");
   if (!detectImageType(image)) throw new ValidationError("Formato no admitido. Usa PNG, JPG o WEBP");
 
   const { size, prepared } = await readImage(image);
-  const text = await extractText(prepared);
+  const text = await extractText(prepared, engine);
 
   // Los tokens de imagen se calculan sobre la imagen original, no sobre la preparada
   const resized = resizedDimensions(size.width, size.height);
