@@ -21,7 +21,11 @@ const meta = {
   },
   argTypes: {
     aiMode: radio(['live', 'mock', 'disabled']),
-    loadingAction: radio(['improve', 'describe']),
+    loadingAction: {
+      control: 'inline-radio',
+      options: ['none', 'improve', 'describe'],
+      mapping: { none: null, improve: 'improve', describe: 'describe' },
+    },
   },
 } satisfies Meta<typeof AiActions>
 

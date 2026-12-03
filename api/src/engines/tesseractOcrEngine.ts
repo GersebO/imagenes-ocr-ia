@@ -4,19 +4,14 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { createWorker, OEM, Worker } from "tesseract.js";
-import type { OcrEngine } from "../interfaces/engines";
+import { OcrEngine, OcrTimeoutError } from "../interfaces/engines";
 import config from "../utils/config";
 import logger from "../utils/logger";
 
 const LANGUAGES = ["spa", "eng"];
 const MAX_DATA_ENTRIES = 64;
 
-export class OcrTimeoutError extends Error {
-  constructor() {
-    super("OCR timed out");
-    Object.setPrototypeOf(this, OcrTimeoutError.prototype);
-  }
-}
+export { OcrTimeoutError };
 
 // A traineddata file starts with its entry count, followed by one 8-byte offset per entry
 function isTrainedData(data: Buffer): boolean {

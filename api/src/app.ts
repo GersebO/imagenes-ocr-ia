@@ -27,7 +27,7 @@ const aiImproveJsonParser = express.json({ limit: "100kb" });
 const aiImprovePath = `/api/${config.apiVersion}/ai/improve`;
 
 app.use((req, res, next) => {
-  if (req.path === aiImprovePath) {
+  if (req.path.replace(/\/+$/, "") === aiImprovePath) {
     aiImproveJsonParser(req, res, next);
     return;
   }

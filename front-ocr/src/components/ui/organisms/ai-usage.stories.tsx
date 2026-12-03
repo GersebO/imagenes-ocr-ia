@@ -34,8 +34,12 @@ const desktop = (Story: React.ComponentType) => (
 export const Playground: Story = {
   decorators: [desktop],
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('group', { name: 'Última operación' })).toHaveTextContent('1.160 tokens')
-    await expect(canvas.getByRole('group', { name: 'Acumulado de la imagen' })).toHaveTextContent('2.310 tokens')
+    const last = canvas.getByRole('group', { name: 'Última operación' })
+    const accumulated = canvas.getByRole('group', { name: 'Acumulado de la imagen' })
+    await expect(last).toHaveTextContent('1.160 tokens')
+    await expect(last).toHaveTextContent('Entrada: 620 · Salida: 540')
+    await expect(accumulated).toHaveTextContent('2.310 tokens')
+    await expect(accumulated).toHaveTextContent('Entrada: 1.410 · Salida: 900')
     await expect(canvas.getByText(/el contenido salió del equipo/)).toBeInTheDocument()
   },
 }

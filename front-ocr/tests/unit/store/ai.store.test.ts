@@ -106,6 +106,26 @@ describe('useAiStore', () => {
     expect(useAiStore.getState().hasError).toBe(false)
   })
 
+  it('keeps fieldErrors returned by validation errors (400 with details)', async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(
+      new AxiosError('invalid', 'ERR', undefined, {}, {
+        status: 400,
+        statusText: '',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          success: false,
+          data: null,
+          error: 'Datos de entrada inválidos',
+          details: [{ field: 'text', message: 'El texto no puede estar vacío' }],
+        },
+      }),
+    )
+
+    await expect(useAiStore.getState().aiImprove('', 100)).resolves.toBe(false)
+    expect(useAiStore.getState().fieldErrors).toEqual({ text: 'El texto no puede estar vacío' })
+  })
+
   it('ignores concurrent AI requests while one is already in flight', async () => {
     let finish: (value: unknown) => void = () => undefined
     vi.mocked(api.post).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))

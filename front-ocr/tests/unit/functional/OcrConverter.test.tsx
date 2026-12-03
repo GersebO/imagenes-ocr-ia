@@ -132,7 +132,8 @@ describe('OcrConverter', () => {
     expect(screen.getByText('IA no configurada: solo OCR local disponible')).toBeInTheDocument()
   })
 
-  it('keeps 3 independent versions with selector, improves always from OCR, accumulates AI usage and copies selected version (CA-15, CA-16, CA-17)', async () => {
+  it('keeps 3 independent versions with selector, improves always from OCR, accumulates AI usage, resets on a new image and copies selected version (CA-15, CA-16, CA-17)', async () => {
+    const secondResult = { ...result, text: 'Segunda imagen OCR', textTokens: 400, savingPercent: 79 }
     vi.mocked(api.get).mockResolvedValue({
       data: { success: true, data: { enabled: true, mode: 'live' }, error: null },
     })
@@ -141,6 +142,7 @@ describe('OcrConverter', () => {
       .mockResolvedValueOnce({ data: { success: true, data: improvedResult, error: null } })
       .mockResolvedValueOnce({ data: { success: true, data: describedResult, error: null } })
       .mockResolvedValueOnce({ data: { success: true, data: improvedResult, error: null } })
+      .mockResolvedValueOnce({ data: { success: true, data: secondResult, error: null } })
 
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
     const { user, upload } = await setup()
@@ -152,6 +154,7 @@ describe('OcrConverter', () => {
     expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(improvedResult.text)
     expect(screen.getByRole('group', { name: 'Ahorro' })).toHaveTextContent('71 %')
     expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('200 tokens')
+    expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('Entrada: 120 · Salida: 80')
     expect(screen.getByRole('group', { name: 'Acumulado de la imagen' })).toHaveTextContent('200 tokens')
 
     // Describir imagen
@@ -159,7 +162,9 @@ describe('OcrConverter', () => {
     expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(describedResult.text)
     expect(screen.getByRole('group', { name: 'Ahorro' })).toHaveTextContent('98 %')
     expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('460 tokens')
+    expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('Entrada: 400 · Salida: 60')
     expect(screen.getByRole('group', { name: 'Acumulado de la imagen' })).toHaveTextContent('660 tokens')
+    expect(screen.getByRole('group', { name: 'Acumulado de la imagen' })).toHaveTextContent('Entrada: 520 · Salida: 140')
 
     // Copiar la versión seleccionada (Descripción)
     await user.click(screen.getByRole('button', { name: 'Copiar texto' }))
@@ -178,6 +183,15 @@ describe('OcrConverter', () => {
       { text: result.text, imageTokens: result.imageTokens },
       { timeout: 90_000 },
     )
+
+    // Cargar una segunda imagen reinicia versiones, selector y consumo de IA (CA-17, S-5)
+    await upload(png('otra.png'))
+    expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue('Segunda imagen OCR')
+    expect(screen.getByRole('tab', { name: 'OCR' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Mejorado' })).toBeDisabled()
+    expect(screen.getByRole('tab', { name: 'Descripción' })).toBeDisabled()
+    expect(screen.queryByRole('group', { name: 'Última operación' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Acumulado de la imagen' })).not.toBeInTheDocument()
   })
 
   it('allows describing an image even when OCR detects no text (CA-16)', async () => {
@@ -220,6 +234,7 @@ describe('OcrConverter', () => {
         }),
       )
 
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
     const { user, upload } = await setup()
     await upload(png())
     await screen.findByRole('textbox', { name: 'Texto extraído' })
@@ -229,5 +244,8 @@ describe('OcrConverter', () => {
       await screen.findByText('No se pudo completar la solicitud de IA. Se conserva el resultado del OCR'),
     ).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Texto extraído' })).toHaveValue(result.text)
+    await user.click(screen.getByRole('button', { name: 'Copiar texto' }))
+    expect(writeText).toHaveBeenCalledWith(result.text)
+    expect(await screen.findByText('Texto copiado')).toBeInTheDocument()
   })
 })

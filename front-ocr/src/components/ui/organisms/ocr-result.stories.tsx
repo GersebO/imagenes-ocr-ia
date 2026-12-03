@@ -21,7 +21,11 @@ const meta = {
   argTypes: {
     copyStatus: radio(['idle', 'copied', 'failed']),
     activeVersion: radio(['ocr', 'improved', 'description']),
-    aiOrigin: radio(['live', 'mock']),
+    aiOrigin: {
+      control: 'inline-radio',
+      options: ['none', 'live', 'mock'],
+      mapping: { none: null, live: 'live', mock: 'mock' },
+    },
   },
 } satisfies Meta<typeof OcrResult>
 

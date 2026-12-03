@@ -22,6 +22,13 @@ export interface AiClient {
   describeImage(image: Buffer, mediaType: ImageMimeType): Promise<AiCompletion>;
 }
 
+export class OcrTimeoutError extends Error {
+  constructor() {
+    super("OCR timed out");
+    Object.setPrototypeOf(this, OcrTimeoutError.prototype);
+  }
+}
+
 export class AiTimeoutError extends Error {
   constructor() {
     super("AI request timed out");

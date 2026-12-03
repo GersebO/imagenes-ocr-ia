@@ -1,6 +1,6 @@
 import { prepare, readMetadata } from "../engines/imageProcessor";
-import { OcrTimeoutError, recognize } from "../engines/ocrEngine";
-import type { OcrEngine } from "../interfaces/engines";
+import { OcrTimeoutError as LegacyOcrTimeoutError, recognize } from "../engines/ocrEngine";
+import { OcrEngine, OcrTimeoutError } from "../interfaces/engines";
 import type { OcrResult } from "../interfaces/ocr";
 import { cleanText } from "../utils/cleanText";
 import config from "../utils/config";
@@ -38,7 +38,7 @@ async function extractText(prepared: Buffer, engine: Pick<OcrEngine, "recognize"
   try {
     return cleanText(await engine.recognize(prepared));
   } catch (err) {
-    if (err instanceof OcrTimeoutError) {
+    if (err instanceof OcrTimeoutError || err instanceof LegacyOcrTimeoutError) {
       throw new AppError("La conversión tardó demasiado. Prueba con una imagen más pequeña", 503);
     }
     // Solo el tipo de error: el detalle del motor podría incluir contenido de la imagen
