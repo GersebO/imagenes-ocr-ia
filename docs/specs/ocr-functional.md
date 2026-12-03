@@ -1,6 +1,6 @@
 # Spec funcional — OCR para ahorrar tokens (OCR-001 / V2 Mini IA)
 
-> **Versión:** 1.2 · 2026-12-03 · Estado: **APROBADO** · 2026-12-03 (incluye supuestos S-1 a S-5)
+> **Versión:** 1.3 · 2026-12-03 · Estado: **APROBADO** · 2026-12-03 (incluye supuestos S-1 a S-5; cambios de OCR-003 en §4.16 a §4.19 y §10)
 > **Deriva de:** `docs/specs/requerimiento-ocr-tokens.md` v1.2 (consolidado).
 > **Siguiente documento:** `ocr-db.md` → `ocr-api.md` + `ocr-front.md`.
 > **Desviaciones:** `desviaciones.md`.
@@ -146,6 +146,23 @@ Las tres cifras (antes, después, ahorro) se rotulan **«estimado»**.
 ### 4.15 Evolución arquitectónica (RQ-19, DE-5)
 - OCR e IA se ejecutan dentro de `api`, desacoplados detrás de las interfaces `OcrEngine` y `AiClient`. El cambio futuro a microservicios (`api-ocr`, `api-ai`) no debe alterar los flujos, endpoints ni contratos visibles de esta spec.
 
+### 4.16 Respuestas de la IA sin envoltorios (OCR-003)
+- El backend quita las marcas de bloque de código de tipo `text`, `txt`, `plaintext`, `markdown` o `md`, y las de un bloque sin lenguaje que envuelva toda la respuesta. El contenido no se modifica y los bloques de código de otros lenguajes se conservan.
+- Una respuesta que queda vacía se trata como fallo de IA (§4.12).
+- La IA responde con baja aleatoriedad; la descripción se pide en español estándar, sin palabras inventadas ni de otros idiomas.
+- La **Descripción** se muestra con formato (sin interpretar HTML ni enlaces) y «Copiar texto» copia el texto sin marcas. **Mejorado** se muestra y copia como Markdown.
+
+### 4.17 Texto ilegible (OCR-003)
+- Si el texto del OCR es casi solo símbolos o fragmentos sin sentido (heurística; ante la duda se considera legible), la versión **OCR** avisa, sugiere «Describir imagen» y el ahorro de **OCR** y **Mejorado** se muestra en tono neutro como «no confiable: texto ilegible».
+
+### 4.18 Pasos y pestañas (OCR-003)
+- La pantalla muestra los pasos «Subir imagen», «Extraer texto» (automático) y «Mejorar o describir» (opcional).
+- Con un resultado de OCR, las tres pestañas están disponibles. Una pestaña de IA sin contenido explica la acción, advierte que el contenido saldrá a un servicio externo y ofrece el botón «(IA externa)»; con contenido ofrece «Volver a generar (IA externa)».
+- Al terminar una solicitud de IA, bien o mal, se abre su pestaña. Una pestaña de IA sin contenido muestra las cifras del OCR.
+
+### 4.19 Reintento (OCR-003)
+- Un fallo de conversión o de IA ofrece «Reintentar». Un archivo rechazado antes de enviarse (formato, tamaño, pegado sin imagen) no: hay que elegir otro.
+
 ## 5. Mensajes al usuario
 | Situación | Mensaje |
 |---|---|
@@ -173,6 +190,11 @@ Las tres cifras (antes, después, ahorro) se rotulan **«estimado»**.
 | Timeout de IA (RQ-17) | «La solicitud de IA tardó demasiado. Se conserva el resultado del OCR» |
 | Fallo de IA (RQ-17) | «No se pudo completar la solicitud de IA. Se conserva el resultado del OCR» |
 | IA deshabilitada en backend | «El servicio de IA no está habilitado» |
+| Texto ilegible (OCR-003) | «El texto extraído parece ilegible» · «Son casi solo símbolos. Para esta imagen conviene usar «Describir imagen».» |
+| Ahorro con texto ilegible | «no confiable: texto ilegible» |
+| Sin texto, sugerencia | «Puedes pedir una descripción en la pestaña «Descripción».» |
+| Títulos de error | «No se pudo cargar la imagen» · «No se pudo extraer el texto» · «No se pudo mejorar el texto» · «No se pudo describir la imagen» |
+| Antes de enviar a la IA real | «Al pulsar el botón, el texto (o la imagen) se envía a un servicio externo de IA (sale del equipo).» |
 
 ## 6. Criterios de aceptación
 
@@ -245,3 +267,6 @@ Las tres cifras (antes, después, ahorro) se rotulan **«estimado»**.
 | 4 | El requisito futuro de soporte para Word, Excel, PDF y otros formatos (anotado provisionalmente como RQ-12 en v1.0 §2.2) se renumera a **RQ-20** para eliminar la colisión con RQ-12 (mejorar texto con IA) |
 | 5 | Se agregan tres versiones independientes por imagen (**OCR**, **Mejorado**, **Descripción**) con selector, cálculo de ahorro por versión, «Mejorar texto (IA externa)» siempre desde OCR (S-4) y consumo de IA de última operación + acumulado por imagen (S-5) |
 | 6 | Se agregan las reglas funcionales §4.8 a §4.15, nuevos mensajes (§5), criterios **CA-14 a CA-23** (§6, con CA-23 pendiente hasta recibir la clave real) y puntos **P-8 a P-15** (§8) |
+
+## 10. Cambios (v1.2 → v1.3, OCR-003)
+Se agregan §4.16 (respuestas sin envoltorios y descripción con formato), §4.17 (texto ilegible), §4.18 (pasos y pestañas, que reemplaza la presentación de botones del §3) y §4.19 (reintento), con sus mensajes en §5.

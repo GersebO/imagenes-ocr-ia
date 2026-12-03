@@ -61,5 +61,20 @@ La mini IA (OCR-002) ya funciona en modo real, pero la pantalla es una columna a
 
 **No verificable por mí:** el efecto del nuevo prompt contra MiniMax real, porque no uso tu clave. Queda como prueba manual tuya.
 
+## Criterios de aceptación
+Tabla añadida durante la implementación para la revisión: resume el pedido y el plan aprobado, sin cambiar el alcance.
+
+| ID | Criterio verificable | Prueba |
+|---|---|---|
+| CA-1 | Se ven los pasos subir, extraer y mejorar/describir | `steps.stories.tsx` |
+| CA-2 | Pestañas de IA vacías explican y ofrecen generar, con aviso de servicio externo | `ai-version-panel.stories.tsx`, `OcrConverter.test.tsx` |
+| CA-3 | Hay carga mientras la IA trabaja y al terminar se abre la pestaña | `OcrConverter.test.tsx` |
+| CA-4 | Errores claros con «Reintentar» (OCR e IA) | `OcrConverter.test.tsx`, historias de `image-dropzone` y `ai-version-panel` |
+| CA-5 | Imagen y resultado lado a lado en escritorio; sin scroll horizontal a 360 px; usable con teclado | `workspace.stories.tsx`, `tabs.stories.tsx`, recorrido manual con Playwright |
+| CA-6 | La respuesta de la IA llega sin bloques ```` ```text ```` | `api/tests/unit/utils/aiText.test.ts`, `services/ai.test.ts` |
+| CA-7 | Descripción con formato, sin inyectar HTML; copia limpia | `markdown.test.ts`, `formatted-text.stories.tsx`, `OcrConverter.test.tsx` |
+| CA-8 | OCR ilegible: aviso, sugerencia de describir y ahorro no destacado | `textQuality.test.ts`, `OcrConverter.test.tsx`, `token-savings.stories.tsx` |
+| CA-9 | Prompt revisado: español estándar y temperatura baja (efecto real: prueba manual) | `minimaxAiClient.test.ts` |
+
 ## Desviaciones aprobadas durante la implementación
 - (vacío al inicio)

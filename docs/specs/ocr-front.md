@@ -1,6 +1,6 @@
 # Spec de Front — OCR para ahorrar tokens (OCR-001 / V2 Mini IA)
 
-> **Versión:** 1.2 · 2026-12-03 · Estado: **APROBADO** · 2026-12-03
+> **Versión:** 1.3 · 2026-12-03 · Estado: **APROBADO** · 2026-12-03 (la §10 prevalece sobre §3, §5 y el comportamiento descrito antes)
 > **Deriva de:** `ocr-functional.md` v1.2 (aprobada). **Compañera:** `ocr-api.md` v1.2 (aprobada).
 > **Norma:** `docs/guias/frontend-guide.md` 2.4 y `storybook-guide.md` 1.0. **Desviaciones:** `desviaciones.md`.
 
@@ -172,3 +172,26 @@ Comandos: `yarn typecheck`, `yarn lint`, `yarn test`, `yarn test:coverage` (≥ 
 | 3 | Se implementa el soporte de tres versiones por imagen (**OCR**, **Mejorado**, **Descripción**) con selector en `ocr-result`, ahorro por versión en `token-savings`, «Mejorar texto (IA externa)» siempre desde OCR y copia de la versión elegida (S-4) |
 | 4 | Se suma el organism `ai-usage` separado del panel de ahorro para mostrar consumo de IA de la **última operación** y **acumulado por imagen** (RQ-16, P-13, S-5) más aviso visible de IA externa (RQ-11) |
 | 5 | Se garantiza tolerancia a fallas en `useAiStore` y `OcrConverter` conservando intactas las versiones del OCR ante error o timeout de IA (RQ-17) y se documenta la política de privacidad sin claves en el navegador (RQ-15) |
+
+## 10. Cambios (v1.2 → v1.3, OCR-003)
+
+### Distribución
+Pasos a todo el ancho y, desde 56 rem de contenido, imagen a la izquierda (fija al desplazar) y resultado a la derecha (resultado, ahorro y consumo de IA). Bajo ese ancho, una columna; sin desplazamiento horizontal desde 360 px. Contenido de hasta 1280 px y enlace «Saltar al contenido».
+
+### Componentes
+| Nivel | Componente | Cambio |
+|---|---|---|
+| atoms | `tabs` | Nuevo (Radix; navegable con flechas) |
+| molecules | `steps`, `formatted-text` | Nuevos |
+| organisms | `ai-version-panel` | Nuevo; reemplaza a `ai-actions` |
+| organisms | `ocr-result` | Pestañas con contenido, carga, error y reintento; aviso de texto ilegible |
+| organisms | `image-dropzone` | Prop `error` con reintento |
+| organisms | `token-savings` | Prop `unreliable` |
+| templates | `workspace` | Nuevo |
+| templates | `app-shell` | Más ancho y enlace de salto |
+
+### Utilidades
+`utils/markdown.ts` (`parseMarkdown`, `toPlainText`) y `utils/textQuality.ts` (`isUnreadableText`). Stores, services y contratos sin cambios.
+
+### Reglas
+Las de `ocr-functional.md` §4.16 a §4.19.
