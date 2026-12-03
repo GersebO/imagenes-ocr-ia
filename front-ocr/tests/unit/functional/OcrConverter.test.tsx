@@ -124,10 +124,13 @@ describe('OcrConverter', () => {
   })
 
   it('keeps AI controls disabled with notice when AI is not configured (CA-14)', async () => {
-    const { upload } = await setup()
+    const { user, upload } = await setup()
     await upload(png())
     await screen.findByRole('textbox', { name: 'Texto extraído' })
+    await user.click(screen.getByRole('tab', { name: 'Mejorado' }))
     expect(screen.getByRole('button', { name: 'Mejorar texto (IA externa)' })).toBeDisabled()
+    expect(screen.getByText('IA no configurada: solo OCR local disponible')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
     expect(screen.getByRole('button', { name: 'Describir imagen (IA externa)' })).toBeDisabled()
     expect(screen.getByText('IA no configurada: solo OCR local disponible')).toBeInTheDocument()
   })
@@ -150,16 +153,18 @@ describe('OcrConverter', () => {
     await screen.findByRole('textbox', { name: 'Texto extraído' })
 
     // Mejorar texto
+    await user.click(screen.getByRole('tab', { name: 'Mejorado' }))
     await user.click(screen.getByRole('button', { name: 'Mejorar texto (IA externa)' }))
-    expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(improvedResult.text)
+    expect(await screen.findByRole('textbox', { name: 'Texto mejorado' })).toHaveValue(improvedResult.text)
     expect(screen.getByRole('group', { name: 'Ahorro' })).toHaveTextContent('71 %')
     expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('200 tokens')
     expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('Entrada: 120 · Salida: 80')
     expect(screen.getByRole('group', { name: 'Acumulado de la imagen' })).toHaveTextContent('200 tokens')
 
     // Describir imagen
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
     await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
-    expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(describedResult.text)
+    expect(await screen.findByRole('region', { name: 'Descripción de la imagen' })).toHaveTextContent(describedResult.text)
     expect(screen.getByRole('group', { name: 'Ahorro' })).toHaveTextContent('98 %')
     expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('460 tokens')
     expect(screen.getByRole('group', { name: 'Última operación' })).toHaveTextContent('Entrada: 400 · Salida: 60')
@@ -177,7 +182,8 @@ describe('OcrConverter', () => {
 
     // Volver a pulsar «Mejorar texto (IA externa)» estando en Descripción: siempre envía result.text (OCR)
     await user.click(screen.getByRole('tab', { name: 'Descripción' }))
-    await user.click(screen.getByRole('button', { name: 'Mejorar texto (IA externa)' }))
+    await user.click(screen.getByRole('tab', { name: 'Mejorado' }))
+    await user.click(screen.getByRole('button', { name: 'Volver a generar (IA externa)' }))
     expect(api.post).toHaveBeenLastCalledWith(
       '/ai/improve',
       { text: result.text, imageTokens: result.imageTokens },
@@ -188,8 +194,12 @@ describe('OcrConverter', () => {
     await upload(png('otra.png'))
     expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue('Segunda imagen OCR')
     expect(screen.getByRole('tab', { name: 'OCR' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Mejorado' })).toBeDisabled()
-    expect(screen.getByRole('tab', { name: 'Descripción' })).toBeDisabled()
+    await user.click(screen.getByRole('tab', { name: 'Mejorado' }))
+    expect(screen.queryByRole('textbox', { name: 'Texto mejorado' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mejorar texto (IA externa)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
+    expect(screen.queryByRole('region', { name: 'Descripción de la imagen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Describir imagen (IA externa)' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Última operación' })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Acumulado de la imagen' })).not.toBeInTheDocument()
   })
@@ -206,12 +216,14 @@ describe('OcrConverter', () => {
 
     const { user, upload } = await setup()
     await upload(png('grafico.png'))
-    expect(await screen.findByText('No se detectó texto en la imagen')).toBeInTheDocument()
+    expect(await screen.findByText(/No se detectó texto en la imagen/)).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Mejorado' }))
     expect(screen.getByRole('button', { name: 'Mejorar texto (IA externa)' })).toBeDisabled()
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
     expect(screen.getByRole('button', { name: 'Describir imagen (IA externa)' })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
-    expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(describedResult.text)
+    expect(await screen.findByRole('region', { name: 'Descripción de la imagen' })).toHaveTextContent(describedResult.text)
   })
 
   it('keeps the OCR result intact and copyable when AI fails (CA-18)', async () => {
@@ -238,14 +250,95 @@ describe('OcrConverter', () => {
     const { user, upload } = await setup()
     await upload(png())
     await screen.findByRole('textbox', { name: 'Texto extraído' })
+    await user.click(screen.getByRole('tab', { name: 'Mejorado' }))
     await user.click(screen.getByRole('button', { name: 'Mejorar texto (IA externa)' }))
 
     expect(
       await screen.findByText('No se pudo completar la solicitud de IA. Se conserva el resultado del OCR'),
     ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled()
+    await user.click(screen.getByRole('tab', { name: 'OCR' }))
     expect(screen.getByRole('textbox', { name: 'Texto extraído' })).toHaveValue(result.text)
     await user.click(screen.getByRole('button', { name: 'Copiar texto' }))
     expect(writeText).toHaveBeenCalledWith(result.text)
     expect(await screen.findByText('Texto copiado')).toBeInTheDocument()
+  })
+
+  const aiEnabled = () =>
+    vi.mocked(api.get).mockResolvedValue({
+      data: { success: true, data: { enabled: true, mode: 'live' }, error: null },
+    })
+  const ok = <T,>(data: T) => ({ data: { success: true, data, error: null } })
+
+  it('explains an empty tab, shows progress and opens the result after retrying a failure (OCR-003)', async () => {
+    aiEnabled()
+    let finish: (value: unknown) => void = () => {}
+    vi.mocked(api.post)
+      .mockResolvedValueOnce(ok(result))
+      .mockRejectedValueOnce(new AxiosError('network'))
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+
+    const { user, upload } = await setup()
+    await upload(png())
+    await screen.findByRole('textbox', { name: 'Texto extraído' })
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
+    expect(screen.getByText(/la imagen se envía a un servicio externo/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor')
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(screen.getByText('Describiendo imagen con IA…')).toBeInTheDocument()
+    // Aunque se cambie de pestaña, al terminar se abre la del resultado
+    await user.click(screen.getByRole('tab', { name: 'OCR' }))
+    finish(ok(describedResult))
+    expect(await screen.findByRole('region', { name: 'Descripción de la imagen' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Descripción' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('retries a failed conversion with the same image (OCR-003)', async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(new AxiosError('network')).mockResolvedValueOnce(ok(result))
+    const { user, upload } = await setup()
+    await upload(png())
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor')
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(result.text)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('offers no retry for a file rejected in the browser (OCR-003)', async () => {
+    const { upload } = await setup()
+    await upload(new File(['x'], 'a.pdf', { type: 'application/pdf' }))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  })
+
+  it('shows the description formatted and copies clean text (OCR-003)', async () => {
+    aiEnabled()
+    vi.mocked(api.post)
+      .mockResolvedValueOnce(ok(result))
+      .mockResolvedValueOnce(ok({ ...describedResult, text: '## Gráfico\n\n- Ventas del **T4**' }))
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const { user, upload } = await setup()
+    await upload(png())
+    await screen.findByRole('textbox', { name: 'Texto extraído' })
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
+    await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
+    const region = await screen.findByRole('region', { name: 'Descripción de la imagen' })
+    expect(region).not.toHaveTextContent('**')
+    await user.click(screen.getByRole('button', { name: 'Copiar texto' }))
+    expect(writeText).toHaveBeenCalledWith('Gráfico\n\n- Ventas del T4')
+  })
+
+  it('warns about unreadable text, suggests describing and does not highlight savings (OCR-003)', async () => {
+    aiEnabled()
+    vi.mocked(api.post).mockResolvedValueOnce(ok({ ...result, text: '~ | = ) _ ¢ & ; : ~~ | « ° } {', savingPercent: 98 }))
+    const { user, upload } = await setup()
+    await upload(png())
+    expect(await screen.findByText('El texto extraído parece ilegible')).toBeInTheDocument()
+    const savings = screen.getByRole('group', { name: 'Ahorro' })
+    expect(savings).toHaveTextContent('no confiable')
+    expect(savings.querySelector('.text-success')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Ir a Describir imagen' }))
+    expect(screen.getByRole('tab', { name: 'Descripción' })).toHaveAttribute('aria-selected', 'true')
   })
 })
