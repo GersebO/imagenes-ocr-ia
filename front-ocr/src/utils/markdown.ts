@@ -17,7 +17,8 @@ export type Block =
   | { type: 'list'; items: IListItem[] }
   | { type: 'code'; value: string }
 
-const FENCE = /^\s*(```|~~~)/
+// Tres comillas seguidas de otra comilla en la línea son código en línea, no un bloque
+const FENCE = /^\s*(```|~~~)[^`]*$/
 const HEADING = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/
 const LIST_ITEM = /^(\s*)(?:[-*+•]|(\d{1,3})[.)])\s+(.*)$/
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/

@@ -79,12 +79,10 @@ export const OcrConverter: React.FC = () => {
       setRejected(false)
       setActiveVersion('ocr')
       setCopyStatus('idle')
-      setLastAiAction(null)
       ocrClearError()
-      aiReset()
       void ocrConvert(file)
     },
-    [ocrConvert, ocrClearError, aiReset],
+    [ocrConvert, ocrClearError],
   )
 
   const handleFiles = useCallback(
@@ -100,9 +98,12 @@ export const OcrConverter: React.FC = () => {
       }
       setCurrentFile(selection.file)
       setPreview({ url: URL.createObjectURL(selection.file), name: selection.file.name })
+      // Solo una imagen nueva descarta las versiones y el consumo de IA (S-5); reintentar el OCR no
+      setLastAiAction(null)
+      aiReset()
       convert(selection.file)
     },
-    [convert, ocrReject],
+    [convert, ocrReject, aiReset],
   )
 
   const handleEmptyPaste = useCallback(() => {
@@ -221,7 +222,8 @@ export const OcrConverter: React.FC = () => {
                 imageTokens={savings.imageTokens}
                 textTokens={savings.textTokens}
                 savingPercent={savings.savingPercent}
-                unreliable={unreadable && activeVersion !== 'description'}
+                // Solo las cifras de una descripción ya generada no dependen del texto ilegible
+                unreliable={unreadable && !(activeVersion === 'description' && descriptionResult)}
               />
             )}
             {lastAiUsage && accumulatedAiUsage && lastAiMode && (

@@ -1,7 +1,7 @@
 // Pantallas completas con datos de ejemplo. Las pages reales están en src/app/.
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import * as data from '../fixtures/ocr'
 import { frame } from '../fixtures/wireframe'
 import { Steps } from '../molecules/steps'
@@ -135,7 +135,15 @@ export const WithError: Story = {
 }
 
 /** El resultado a 360px. */
-export const Mobile: Story = { name: '07 Móvil con resultado', decorators: [frame(360, 844)], render: () => <Screen /> }
+export const Mobile: Story = {
+  name: '07 Móvil con resultado',
+  decorators: [frame(360, 844)],
+  render: () => <Screen ocrText={data.unreadableText} unreadable unreliable usage />,
+  play: async ({ canvasElement }) => {
+    const main = canvasElement.querySelector('main')!
+    await expect(main.scrollWidth).toBeLessThanOrEqual(main.clientWidth)
+  },
+}
 
 /** Versión mejorada con IA y consumo separado del ahorro. */
 export const WithAiVersions: Story = {

@@ -1,7 +1,7 @@
 # Spec de Front — OCR para ahorrar tokens (OCR-001 / V2 Mini IA)
 
 > **Versión:** 1.3 · 2026-12-03 · Estado: **APROBADO** · 2026-12-03 (la §10 prevalece sobre §3, §5 y el comportamiento descrito antes)
-> **Deriva de:** `ocr-functional.md` v1.2 (aprobada). **Compañera:** `ocr-api.md` v1.2 (aprobada).
+> **Deriva de:** `ocr-functional.md` v1.3 (aprobada). **Compañera:** `ocr-api.md` v1.2 (aprobada).
 > **Norma:** `docs/guias/frontend-guide.md` 2.4 y `storybook-guide.md` 1.0. **Desviaciones:** `desviaciones.md`.
 
 ---
@@ -117,7 +117,7 @@ export interface IAiDescribeResult {
 | atoms propios | `spinner`, `logo` | Sin cambios |
 | molecules | `stat-card` | Sin cambios |
 | organisms | `image-dropzone` | Sin cambios de contrato; se deshabilita mientras corre OCR o IA (`loading={isOcrLoading \|\| isAiLoading}`) |
-| organisms | `ai-actions` *(nuevo)* | Botones **«Mejorar texto (IA externa)»** y **«Describir imagen (IA externa)»**; estados deshabilitados por contexto (IA no configurada, sin texto OCR, sin imagen, operación en curso); mensaje de carga («Mejorando texto con IA…» / «Describiendo imagen con IA…»); aviso de IA no configurada (RQ-14) o modo simulado (DE-6) |
+| organisms | `ai-version-panel` *(reemplaza a `ai-actions`, §10)* | Botones **«Mejorar texto (IA externa)»** y **«Describir imagen (IA externa)»**; estados deshabilitados por contexto (IA no configurada, sin texto OCR, sin imagen, operación en curso); mensaje de carga («Mejorando texto con IA…» / «Describiendo imagen con IA…»); aviso de IA no configurada (RQ-14) o modo simulado (DE-6) |
 | organisms | `token-savings` | Muestra las 3 cifras «estimado» de la **versión elegida** y la advertencia si el ahorro es ≤ 0 % |
 | organisms | `ai-usage` *(nuevo)* | Panel separado del ahorro (RQ-16, P-13, S-5) que muestra los tokens de la **última operación** y el **acumulado de la imagen** (entrada, salida y total), con etiqueta visible de origen («IA externa» o «Simulada») |
 | organisms | `ocr-result` *(actualizado)* | Incorpora el **selector de versiones** (**OCR**, **Mejorado**, **Descripción**) mostrando habilitadas las disponibles para la imagen actual (S-4), aviso visible cuando la versión elegida proviene de IA externa/simulada (RQ-11), texto de solo lectura de la versión elegida y botón «Copiar texto» (copia la versión elegida) |
@@ -156,8 +156,8 @@ Todos los textos visibles siguen `ocr-functional.md` §5 exactamente:
 | CA | Prueba |
 |---|---|
 | CA-1, CA-2, CA-6, CA-8, CA-9, CA-13 | Se conservan todas las pruebas vigentes del MVP |
-| CA-14 | `play` de `ai-actions` (IA deshabilitada con aviso) + test de `OcrConverter` y `ai.store` sin IA habilitada |
-| CA-15, CA-16 | Tests unitarios de `ai.service`, `ai.store` y `OcrConverter` verificando: 3 versiones sin sobrescribirse, «Mejorar texto (IA externa)» siempre parte de `ocrResult.text`, «Describir imagen (IA externa)» funciona sin texto OCR, selector cambia texto y ahorro, «Copiar texto» copia la versión elegida; `play` de `ocr-result` y `ai-actions` |
+| CA-14 | `play` de `ai-version-panel` (IA deshabilitada con aviso) + test de `OcrConverter` y `ai.store` sin IA habilitada |
+| CA-15, CA-16 | Tests unitarios de `ai.service`, `ai.store` y `OcrConverter` verificando: 3 versiones sin sobrescribirse, «Mejorar texto (IA externa)» siempre parte de `ocrResult.text`, «Describir imagen (IA externa)» funciona sin texto OCR, selector cambia texto y ahorro, «Copiar texto» copia la versión elegida; `play` de `ocr-result` y `ai-version-panel` |
 | CA-17 | `play` de `ai-usage` (última operación + acumulado + aviso IA externa/simulada) + test de acumulación y reinicio al cargar otra imagen en `ai.store` y `OcrConverter` |
 | CA-18 | Test de `ai.store` y `OcrConverter`: ante fallo o timeout de IA se muestra el mensaje claro y `ocrResult` permanece intacto y copiable |
 | CA-20 | Verificación estática de que no existen claves ni variables de IA en `front-ocr` |
@@ -168,7 +168,7 @@ Comandos: `yarn typecheck`, `yarn lint`, `yarn test`, `yarn test:coverage` (≥ 
 | # | Cambio |
 |---|---|
 | 1 | Se agrega el módulo de capa IA (`ai.interface.ts`, `ai.service.ts`, `ai.store.ts`, `useAi.hook.ts`) sincronizado con `ocr-api.md` v1.2, manteniendo `ocr.store.ts` y las pruebas del MVP intactos |
-| 2 | Se incorporan en pantalla los botones **«Mejorar texto (IA externa)»** y **«Describir imagen (IA externa)»** (`ai-actions`), estado deshabilitado con aviso sin clave (RQ-14) y aviso de modo simulado (DE-6) |
+| 2 | Se incorporan en pantalla los botones **«Mejorar texto (IA externa)»** y **«Describir imagen (IA externa)»** (`ai-version-panel`), estado deshabilitado con aviso sin clave (RQ-14) y aviso de modo simulado (DE-6) |
 | 3 | Se implementa el soporte de tres versiones por imagen (**OCR**, **Mejorado**, **Descripción**) con selector en `ocr-result`, ahorro por versión en `token-savings`, «Mejorar texto (IA externa)» siempre desde OCR y copia de la versión elegida (S-4) |
 | 4 | Se suma el organism `ai-usage` separado del panel de ahorro para mostrar consumo de IA de la **última operación** y **acumulado por imagen** (RQ-16, P-13, S-5) más aviso visible de IA externa (RQ-11) |
 | 5 | Se garantiza tolerancia a fallas en `useAiStore` y `OcrConverter` conservando intactas las versiones del OCR ante error o timeout de IA (RQ-17) y se documenta la política de privacidad sin claves en el navegador (RQ-15) |

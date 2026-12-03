@@ -4,7 +4,7 @@ const ALPHANUMERIC = /[\p{L}\p{N}]/gu
 const EDGES = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu
 const VOWEL = /[aeiouáéíóúüàèìòùâêîôûäëïö]/i
 const SHORT_SAMPLE = 12
-const MIN_ALPHANUMERIC_RATIO = 0.5
+const MIN_ALPHANUMERIC_RATIO = 0.4
 const MIN_PLAUSIBLE_RATIO = 0.4
 
 const countAlphanumeric = (value: string) => value.match(ALPHANUMERIC)?.length ?? 0

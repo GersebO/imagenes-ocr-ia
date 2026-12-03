@@ -343,6 +343,15 @@ describe('OcrConverter', () => {
     expect(savings.querySelector('.text-success')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Ir a Describir imagen' }))
     expect(screen.getByRole('tab', { name: 'Descripción' })).toHaveAttribute('aria-selected', 'true')
+    // La pestaña aún sin descripción muestra las cifras del OCR: tampoco se destacan
+    const pending = screen.getByRole('group', { name: 'Ahorro' })
+    expect(pending).toHaveTextContent('no confiable')
+    expect(pending.querySelector('.text-success')).toBeNull()
+
+    vi.mocked(api.post).mockResolvedValueOnce(ok(describedResult))
+    await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
+    await screen.findByRole('region', { name: 'Descripción de la imagen' })
+    expect(screen.getByRole('group', { name: 'Ahorro' })).not.toHaveTextContent('no confiable')
   })
 
   it('still allows describing the image when the OCR fails (OCR-003)', async () => {
@@ -365,5 +374,25 @@ describe('OcrConverter', () => {
     await upload(png())
     await screen.findByRole('textbox', { name: 'Texto extraído' })
     expect(current()).toHaveTextContent('Mejorar o describir')
+  })
+
+  it('keeps the description and AI usage when the OCR of the same image is retried (OCR-003)', async () => {
+    aiEnabled()
+    vi.mocked(api.post)
+      .mockRejectedValueOnce(new AxiosError('network'))
+      .mockResolvedValueOnce(ok(describedResult))
+      .mockResolvedValueOnce(ok(result))
+    const { user, upload } = await setup()
+    await upload(png())
+    await screen.findByText(/No hay texto extraído/)
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
+    await user.click(screen.getByRole('button', { name: 'Describir imagen (IA externa)' }))
+    await screen.findByRole('region', { name: 'Descripción de la imagen' })
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('textbox', { name: 'Texto extraído' })).toHaveValue(result.text)
+    expect(screen.getByRole('group', { name: 'Acumulado de la imagen' })).toHaveTextContent('460 tokens')
+    await user.click(screen.getByRole('tab', { name: 'Descripción' }))
+    expect(screen.getByRole('region', { name: 'Descripción de la imagen' })).toHaveTextContent(describedResult.text)
   })
 })

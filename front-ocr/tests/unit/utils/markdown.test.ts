@@ -22,6 +22,10 @@ describe('markdown', () => {
     expect(toPlainText(literal)).toBe(literal)
   })
 
+  it('does not lose a line that starts with inline triple backticks', () => {
+    expect(toPlainText('```inline``` texto\n**a**')).toContain('texto\na')
+  })
+
   it('keeps table rows together without the divider', () => {
     expect(toPlainText('| A | B |\n|---|---|\n| 1 | 2 |')).toBe('| A | B |\n| 1 | 2 |')
   })

@@ -15,6 +15,7 @@ describe('isUnreadableText', () => {
     '| 1 | 2 | 3 |\n|---|---|---|\n| 4 | 5 | 6 |\n| 7 | 8 | 9 |',
     'Total: $ 45.990 - IVA incluido',
     'const x = () => { return 1; }',
+    'x = a[0] + b[1];',
     'The quick brown fox jumps over the lazy dog',
     'Manual PDF y SQL: sección 4.2',
   ])('accepts readable text: %s', (text) => expect(isUnreadableText(text)).toBe(false))
