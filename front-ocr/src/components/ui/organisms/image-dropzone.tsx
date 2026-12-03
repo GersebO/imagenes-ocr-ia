@@ -13,32 +13,41 @@ interface ImageDropzoneProps {
   preview?: { url: string; name: string } | null
   /** Muestra «Convirtiendo imagen…» y no acepta imágenes. */
   loading?: boolean
+  /** Deshabilita la carga de nuevas imágenes sin mostrar el mensaje de OCR (p. ej. mientras corre IA). */
+  disabled?: boolean
   /** Archivos soltados, pegados o seleccionados. La validación la hace quien recibe. */
   onFiles: (files: File[]) => void
   /** Se pegó algo que no contiene archivos. */
   onEmptyPaste: () => void
 }
 
-export function ImageDropzone({ preview, loading = false, onFiles, onEmptyPaste }: ImageDropzoneProps) {
+export function ImageDropzone({
+  preview,
+  loading = false,
+  disabled = false,
+  onFiles,
+  onEmptyPaste,
+}: ImageDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
+  const blocked = loading || disabled
 
   // Ctrl+V funciona en cualquier parte de la pantalla, no solo con la zona enfocada
   useEffect(() => {
     const handlePaste = (event: ClipboardEvent) => {
       event.preventDefault()
-      if (loading) return
+      if (blocked) return
       const files = Array.from(event.clipboardData?.files ?? [])
       if (files.length > 0) onFiles(files)
       else onEmptyPaste()
     }
     window.addEventListener('paste', handlePaste)
     return () => window.removeEventListener('paste', handlePaste)
-  }, [loading, onFiles, onEmptyPaste])
+  }, [blocked, onFiles, onEmptyPaste])
 
   const emit = (list: FileList | null) => {
     const files = Array.from(list ?? [])
-    if (!loading && files.length > 0) onFiles(files)
+    if (!blocked && files.length > 0) onFiles(files)
   }
 
   return (
@@ -50,7 +59,7 @@ export function ImageDropzone({ preview, loading = false, onFiles, onEmptyPaste 
           aria-busy={loading}
           onDragOver={(event) => {
             event.preventDefault()
-            setDragging(true)
+            if (!blocked) setDragging(true)
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={(event) => {
@@ -60,7 +69,7 @@ export function ImageDropzone({ preview, loading = false, onFiles, onEmptyPaste 
           }}
           className={cn(
             'flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors',
-            dragging && !loading && 'border-primary bg-muted',
+            dragging && !blocked && 'border-primary bg-muted',
           )}
         >
           {preview ? (
@@ -88,7 +97,7 @@ export function ImageDropzone({ preview, loading = false, onFiles, onEmptyPaste 
             <p className="text-muted-foreground">Arrastra una imagen, pégala con Ctrl+V o selecciónala</p>
           )}
 
-          <Button variant="outline" disabled={loading} onClick={() => inputRef.current?.click()}>
+          <Button variant="outline" disabled={blocked} onClick={() => inputRef.current?.click()}>
             Seleccionar imagen
           </Button>
           <input
@@ -97,7 +106,7 @@ export function ImageDropzone({ preview, loading = false, onFiles, onEmptyPaste 
             aria-label="Archivo de imagen"
             accept="image/png,image/jpeg,image/webp"
             multiple
-            disabled={loading}
+            disabled={blocked}
             className="hidden"
             onChange={(event) => {
               emit(event.target.files)

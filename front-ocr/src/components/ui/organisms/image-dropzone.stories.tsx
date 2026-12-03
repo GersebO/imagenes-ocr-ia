@@ -96,3 +96,14 @@ export const WithPreview: Story = {
     await expect(canvas.getByRole('img', { name: 'Vista previa de captura.png' })).toBeInTheDocument()
   },
 }
+
+/** Deshabilitada durante una operación de IA sin mostrar el mensaje de OCR. */
+export const DisabledDuringAi: Story = {
+  args: { preview, disabled: true },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.queryByText('Convirtiendo imagen…')).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Seleccionar imagen' })).toBeDisabled()
+    paste(transfer(image()))
+    await expect(args.onFiles).not.toHaveBeenCalled()
+  },
+}

@@ -1,17 +1,28 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent } from 'storybook/test'
 import { radio } from '../fixtures/controls'
-import { extractedText } from '../fixtures/ocr'
+import { extractedText, improvedText } from '../fixtures/ocr'
 import { OcrResult } from './ocr-result'
 import source from './ocr-result.tsx?raw'
 
+/** Texto del resultado con selector de versiones (OCR, Mejorado, Descripción) y botón de copia. */
 const meta = {
   title: 'Organisms/OcrResult',
   component: OcrResult,
   parameters: { componentSource: source },
-  decorators: [(Story) => <div className="w-[640px]"><Story /></div>],
+  decorators: [
+    (Story) => (
+      <div className="w-[640px]">
+        <Story />
+      </div>
+    ),
+  ],
   args: { text: extractedText, copyStatus: 'idle', onCopy: fn() },
-  argTypes: { copyStatus: radio(['idle', 'copied', 'failed']) },
+  argTypes: {
+    copyStatus: radio(['idle', 'copied', 'failed']),
+    activeVersion: radio(['ocr', 'improved', 'description']),
+    aiOrigin: radio(['live', 'mock']),
+  },
 } satisfies Meta<typeof OcrResult>
 
 export default meta
@@ -48,5 +59,22 @@ export const WithoutText: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('No se detectó texto en la imagen')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Copiar texto' })).toBeDisabled()
+  },
+}
+
+/** Selector de tres versiones con aviso de IA externa (CA-16). */
+export const WithVersions: Story = {
+  args: {
+    text: improvedText,
+    activeVersion: 'improved',
+    availableVersions: ['ocr', 'improved', 'description'],
+    onSelectVersion: fn(),
+    aiOrigin: 'live',
+  },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByText('IA externa')).toBeInTheDocument()
+    await expect(canvas.getByRole('tab', { name: 'Mejorado' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Descripción' }))
+    await expect(args.onSelectVersion).toHaveBeenCalledWith('description')
   },
 }
